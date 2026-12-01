@@ -19,7 +19,7 @@ actor TokenRefreshCoordinator {
     static let shared = TokenRefreshCoordinator()
     private var activeRefreshTask: Task<String, Error>?
 
-    func refreshToken(using driveAPI: DriveAPI, config: ConfigLoader) async throws -> String {
+    func refreshToken(using driveAPI: DriveAPI, config: ConfigLoader, deadlineSeconds: Int = AuthManager.REFRESH_TOKEN_DEADLINE_SECONDS) async throws -> String {
         if let existingTask = activeRefreshTask {
             return try await existingTask.value
         }
@@ -29,7 +29,7 @@ actor TokenRefreshCoordinator {
                 throw AuthError.AuthTokenNotInConfig
             }
 
-            if let check = try? AuthManager.checkNeedsRefresh(authToken: authToken), !check.needsRefresh {
+            if let check = try? AuthManager.checkNeedsRefresh(authToken: authToken, deadlineSeconds: deadlineSeconds), !check.needsRefresh {
                 return authToken
             }
 
@@ -60,7 +60,7 @@ class AuthManager: ObservableObject {
 
     public let config = ConfigLoader()
     public let cryptoUtils = CryptoUtils()
-    private let REFRESH_TOKEN_DEADLINE_SECONDS = 14400
+    public static let REFRESH_TOKEN_DEADLINE_SECONDS = 300
     init() {
         self.isLoggedIn = checkIsLoggedIn()
         self.user = config.getUser()
@@ -138,7 +138,7 @@ class AuthManager: ObservableObject {
     }
     
     func refreshTokens() async throws {
-        _ = try await TokenRefreshCoordinator.shared.refreshToken(using: APIFactory.DriveNew, config: config)
+        _ = try await TokenRefreshCoordinator.shared.refreshToken(using: APIFactory.DriveNew, config: config, deadlineSeconds: Self.REFRESH_TOKEN_DEADLINE_SECONDS)
     }
     
     func storeAuthDetails(plainMnemonic: String, authToken: String,privateKey: String) throws {
@@ -230,7 +230,7 @@ class AuthManager: ObservableObject {
     }
     
     
-    public static func checkNeedsRefresh(authToken: String, deadlineSeconds: Int = 14400) throws -> NeedsTokenRefreshResult {
+    public static func checkNeedsRefresh(authToken: String, deadlineSeconds: Int = AuthManager.REFRESH_TOKEN_DEADLINE_SECONDS) throws -> NeedsTokenRefreshResult {
         let decodedAuthToken = try JWTDecoder.decode(jwtToken: authToken)
         
         let authTokenExpirationTimestamp: Int
@@ -274,7 +274,7 @@ class AuthManager: ObservableObject {
             throw AuthError.AuthTokenNotInConfig
         }
 
-        return try Self.checkNeedsRefresh(authToken: authToken, deadlineSeconds: REFRESH_TOKEN_DEADLINE_SECONDS)
+        return try Self.checkNeedsRefresh(authToken: authToken, deadlineSeconds: Self.REFRESH_TOKEN_DEADLINE_SECONDS)
     }
     
     private func saveWorkspaceMnemonic(key: String){
