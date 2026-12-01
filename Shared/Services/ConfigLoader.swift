@@ -28,6 +28,62 @@ public struct JSONConfig: Codable {
     public let HEADER_KEY_GATEWAY: String
     public let MAIL_API_URL: String
     public let MAIL_SERVER_PUBLIC_KEY: String?
+    public let VPN_API_URL: String?
+    public let VPN_PROXY_URL: String?
+    public let VPN_IP_API_URL: String?
+}
+
+struct VPNConfiguration: Equatable {
+    let proxyHost: String
+    let proxyPort: UInt16
+    let apiURL: URL
+    let ipAPIURL: URL
+
+    init(proxyHost: String, proxyPort: UInt16, apiURL: URL, ipAPIURL: URL) {
+        self.proxyHost = proxyHost
+        self.proxyPort = proxyPort
+        self.apiURL = apiURL
+        self.ipAPIURL = ipAPIURL
+    }
+
+    init(proxyURL: String?, apiURL: String?, ipAPIURL: String?) throws {
+        guard let proxyURL, !proxyURL.isEmpty else {
+            throw VPNConfigurationError.missing("VPN_PROXY_URL")
+        }
+        guard let url = URL(string: proxyURL), url.scheme != nil,
+              let host = url.host, !host.isEmpty,
+              let port = url.port.flatMap(UInt16.init(exactly:)), port > 0 else {
+            throw VPNConfigurationError.invalid("VPN_PROXY_URL")
+        }
+        self.init(
+            proxyHost: host,
+            proxyPort: port,
+            apiURL: try Self.serviceURL(apiURL, key: "VPN_API_URL"),
+            ipAPIURL: try Self.serviceURL(ipAPIURL, key: "VPN_IP_API_URL")
+        )
+    }
+
+    private static func serviceURL(_ value: String?, key: String) throws -> URL {
+        guard let value, !value.isEmpty else {
+            throw VPNConfigurationError.missing(key)
+        }
+        guard let url = URL(string: value), url.scheme != nil, url.host?.isEmpty == false else {
+            throw VPNConfigurationError.invalid(key)
+        }
+        return url
+    }
+}
+
+enum VPNConfigurationError: LocalizedError, Equatable {
+    case missing(String)
+    case invalid(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .missing(let key): return "Missing \(key) in env.json, required while the VPN is enabled"
+        case .invalid(let key): return "Invalid \(key) in env.json"
+        }
+    }
 }
 
 enum ConfigLoaderError: Error {
@@ -103,7 +159,7 @@ public struct ConfigLoader {
     static var isReleaseMode: Bool {
         !ConfigLoader.isDevMode
     }
-    
+
    
     
     public static func build() -> ConfigLoader {
@@ -325,6 +381,15 @@ public struct ConfigLoader {
             self.load()
         }
         return loadedConfig!
+    }
+
+    func getVPNConfiguration() -> VPNConfiguration {
+        do {
+            let config = get()
+            return try VPNConfiguration(proxyURL: config.VPN_PROXY_URL, apiURL: config.VPN_API_URL, ipAPIURL: config.VPN_IP_API_URL)
+        } catch {
+            fatalError(error.localizedDescription)
+        }
     }
     
     func saveToUserDefaults(key: String, value: String) -> Bool {

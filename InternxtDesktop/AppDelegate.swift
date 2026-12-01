@@ -47,6 +47,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     let antivirusManager = AntivirusManager()
     let cleanerService = CleanerService()
     @MainActor let mailBridgeService = MailBridgeService()
+    @MainActor let vpnService = VPNService()
     let notificationsManager = NotificationsManager.shared
     let issuesManager = IssuesManager()
     var popover: NSPopover?
@@ -150,11 +151,12 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         checkVolumeAndEjectIfNeeded()
         
         self.windowsManager = WindowsManager(
-            initialWindows: defaultWindows(settingsManager: settingsManager, authManager: authManager, usageManager: usageManager, backupsService: backupsService, scheduleManager: scheduledManager, antivirusManager: antivirusManager, cleanerService: cleanerService, mailBridgeService: mailBridgeService, issuesManager: issuesManager, updater: updaterController.updater, closeSendFeedbackWindow: closeSendFeedbackWindow, finishOrSkipOnboarding: self.finishOrSkipOnboarding, fileSizeLimitState: fileSizeLimitState, emptyFileLimitState: emptyFileLimitState, storageFullState: storageFullState, updateRequiredState: updateRequiredState),
+            initialWindows: defaultWindows(settingsManager: settingsManager, authManager: authManager, usageManager: usageManager, backupsService: backupsService, scheduleManager: scheduledManager, antivirusManager: antivirusManager, cleanerService: cleanerService, mailBridgeService: mailBridgeService, vpnService: vpnService, issuesManager: issuesManager, updater: updaterController.updater, closeSendFeedbackWindow: closeSendFeedbackWindow, finishOrSkipOnboarding: self.finishOrSkipOnboarding, fileSizeLimitState: fileSizeLimitState, emptyFileLimitState: emptyFileLimitState, storageFullState: storageFullState, updateRequiredState: updateRequiredState),
             onWindowClose: receiveOnWindowClose
         )
         self.windowsManager.loadInitialWindows()
         self.issuesManager.startObserving()
+        self.vpnService.start()
 
         if UpdateEnforcementManager.shared.isBlocked {
             self.handleMandatoryUpdateRequired()
@@ -173,6 +175,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         
         // Load the config, or die with a fatalError
         config.load()
+        _ = config.getVPNConfiguration()
         
         Task {
             await UpdateEnforcementManager.shared.checkCompatibility()
@@ -547,6 +550,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     private func logoutSuccess() {
         FeaturesService.shared.clearCachedFeatures()
         Task { @MainActor in self.mailBridgeService.reset() }
+        Task { @MainActor in self.vpnService.reset() }
         FileLimitsService.shared.stopPolling()
         FileLimitsService.shared.clearCache()
         self.windowsManager.displayDockIcon()
@@ -621,6 +625,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     }
     
     func applicationWillTerminate(_ notification: Notification) {
+        vpnService.shutdown()
         UpdateEnforcementManager.shared.stopPeriodicCompatibilityCheck()
         destroyWidget()
         NotificationCenter.default.removeObserver(self)

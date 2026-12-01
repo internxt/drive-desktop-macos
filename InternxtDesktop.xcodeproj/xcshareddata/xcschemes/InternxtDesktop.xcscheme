@@ -51,10 +51,32 @@
                ReferencedContainer = "container:InternxtDesktop.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "3534A8402157FC383C21D6CA"
+               BuildableName = "VPNExtensionTests.xctest"
+               BlueprintName = "VPNExtensionTests"
+               ReferencedContainer = "container:InternxtDesktop.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AA0889182C4AF29F00D5CC40"
+               BuildableName = "InternxtDesktopTests.xctest"
+               BlueprintName = "InternxtDesktopTests"
+               ReferencedContainer = "container:InternxtDesktop.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
-      buildConfiguration = "Beta"
+      buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       launchStyle = "0"
@@ -63,8 +85,29 @@
       debugDocumentVersioning = "YES"
       debugServiceExtension = "internal"
       allowLocationSimulation = "YES">
-      <BuildableProductRunnable
-         runnableDebuggingMode = "0">
+      <PreActions>
+         <ExecutionAction
+            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent
+               title = "Install into /Applications"
+               scriptText = "&quot;${PROJECT_DIR}/scripts/install-to-applications.sh&quot;&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier = "primary"
+                     BlueprintIdentifier = "E1FB2D232A76BF0200473AE1"
+                     BuildableName = "Internxt Drive.app"
+                     BlueprintName = "InternxtDesktop"
+                     ReferencedContainer = "container:InternxtDesktop.xcodeproj">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PreActions>
+      <PathRunnable
+         runnableDebuggingMode = "0"
+         FilePath = "/Applications/Internxt Drive.app">
+      </PathRunnable>
+      <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E1FB2D232A76BF0200473AE1"
@@ -72,7 +115,7 @@
             BlueprintName = "InternxtDesktop"
             ReferencedContainer = "container:InternxtDesktop.xcodeproj">
          </BuildableReference>
-      </BuildableProductRunnable>
+      </MacroExpansion>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

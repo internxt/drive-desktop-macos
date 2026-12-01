@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1A2CDDE416F036202BC5830B /* VPNErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41CF2CCC57F906ECAC7B165 /* VPNErrorView.swift */; };
 		310452692B4B05AE00984716 /* BackupConfigView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 310452682B4B05AE00984716 /* BackupConfigView.swift */; };
 		3104526C2B4B1C4900984716 /* DeleteBackupDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3104526B2B4B1C4900984716 /* DeleteBackupDialogView.swift */; };
 		3104526E2B4B1C5C00984716 /* StopBackupDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3104526D2B4B1C5C00984716 /* StopBackupDialogView.swift */; };
@@ -57,6 +58,9 @@
 		31F9EF2D2B867F42007DAD86 /* ErrorUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16ECC132A9508B10093D3ED /* ErrorUtils.swift */; };
 		31F9EF2E2B867FE9007DAD86 /* APIFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E109717E2A81143A00ABED41 /* APIFactory.swift */; };
 		31F9EF2F2B867FED007DAD86 /* Bundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1CC520B2A98B460009DEEAA /* Bundle.swift */; };
+		3413E2BA5626F63B2E9D2F61 /* VPNDisconnectedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FF0F84C9B28AF55ABBFE8A /* VPNDisconnectedView.swift */; };
+		3D8D13BFEA82090489BDF2AB /* VPNConnectedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C21CD2E67E29B088E6013DC /* VPNConnectedView.swift */; };
+		394AC5970DB2AF62184C6021 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A9F317EF73F992F36B9A8CC /* main.swift */; };
 		47008F31305D1B8F00D67D12 /* NIOCore in Frameworks */ = {isa = PBXBuildFile; productRef = 47008F30305D1B8F00D67D12 /* NIOCore */; };
 		47008F33305D1B9000D67D12 /* NIOPosix in Frameworks */ = {isa = PBXBuildFile; productRef = 47008F32305D1B9000D67D12 /* NIOPosix */; };
 		47008F36305D1C0D00D67D12 /* NIOExtras in Frameworks */ = {isa = PBXBuildFile; productRef = 47008F35305D1C0D00D67D12 /* NIOExtras */; };
@@ -75,6 +79,14 @@
 		4792C7E1025055470098B744 /* MailBridgeProcess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4792C7E1015055470098B744 /* MailBridgeProcess.swift */; };
 		4792C7E1045055470098B744 /* MailBridgeResources/mail-bridge in Copy Mail Bridge daemon */ = {isa = PBXBuildFile; fileRef = 4792C7E1035055470098B744 /* MailBridgeResources/mail-bridge */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		4792C7E1085055470098B744 /* MailProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4792C7E1075055470098B744 /* MailProfile.swift */; };
+		5B4E8E5316DDD8BB7F3DFA5D /* VPNTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E84DE1446949651C171FF7B /* VPNTabView.swift */; };
+		74FC23FA5E316F8F652B6173 /* VPNConnectingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90173602421348225E927C4D /* VPNConnectingView.swift */; };
+		8E4FF419CDD916BA7663BA5A /* AppCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9EC8313E5F65611881FE559 /* AppCard.swift */; };
+		A3C24DDFC2B4DFBECC09721A /* VPNApprovalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7285C4DF6B62C463A261FB0 /* VPNApprovalView.swift */; };
+		5351C819EDB3F37B088CB57F /* CONNECTHandshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47676468D9D412CDBDEF2C5B /* CONNECTHandshake.swift */; };
+		5B3F7BCA3DCC2B1C617FA565 /* CONNECTHandshakeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D7E80B1D1C90D67DD0F6F42 /* CONNECTHandshakeTests.swift */; };
+		66C11AF36E922AC076CFE54B /* ProxyRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 804995D99335F8B273672A5A /* ProxyRelay.swift */; };
+		68F6CE3E6B977FF07ABBDCFE /* CONNECTHandshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47676468D9D412CDBDEF2C5B /* CONNECTHandshake.swift */; };
 		AA0424162FE36A22001E29EF /* StorageFullDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0424152FE36A22001E29EF /* StorageFullDialogView.swift */; };
 		AA0889102C4AF27C00D5CC40 /* SyncExtensionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA08890F2C4AF27C00D5CC40 /* SyncExtensionTests.swift */; };
 		AA08891C2C4AF29F00D5CC40 /* InternxtDesktopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA08891B2C4AF29F00D5CC40 /* InternxtDesktopTests.swift */; };
@@ -234,6 +246,10 @@
 		AAFF86C42FAB8895008466D1 /* CopyInternxtLinkUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFF86C32FAB8895008466D1 /* CopyInternxtLinkUseCase.swift */; };
 		AAFFBE292C50AC4F00C76528 /* GenericRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFFBE282C50AC4F00C76528 /* GenericRepository.swift */; };
 		AAFFBE2C2C50B23D00C76528 /* GenericRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFFBE282C50AC4F00C76528 /* GenericRepository.swift */; };
+		CB54569977F4AFFDC0EC824F /* VPNRegionPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB18E37680A05707D51A27C /* VPNRegionPicker.swift */; };
+		CC9F3D81332CD768248B3B7E /* VPNService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B73207643DFEA1A0CFDA54 /* VPNService.swift */; };
+		67BABE5505A7B8E2692FC1B2 /* PublicAddressAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4F3B221F80A477F73D24FE2 /* PublicAddressAPI.swift */; };
+		B1F7A77C3B1C8C5CF2500B42 /* TransparentProxyProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD219E31034C573340ABE291 /* TransparentProxyProvider.swift */; };
 		E106D45C2AB9DB9300E3BF7A /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = E106D45B2AB9DB9300E3BF7A /* Sparkle */; };
 		E106D45E2AB9DD8200E3BF7A /* CheckForUpdatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E106D45D2AB9DD8200E3BF7A /* CheckForUpdatesView.swift */; };
 		E106D4602AB9FBDC00E3BF7A /* Phosphor-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E106D45F2AB9FBDC00E3BF7A /* Phosphor-Light.ttf */; };
@@ -412,6 +428,14 @@
 		E1FD8C742BA989D900C257E0 /* LogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FD8C722BA989D900C257E0 /* LogService.swift */; };
 		E1FD8C752BA989D900C257E0 /* LogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FD8C722BA989D900C257E0 /* LogService.swift */; };
 		E1FE2B2A2BC539810073B26D /* BackupRemoteSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FE2B292BC539810073B26D /* BackupRemoteSync.swift */; };
+		F705FE69CD1E28C490370E62 /* VPNFreePlanBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23FB73EFE22B2352836D4457 /* VPNFreePlanBanner.swift */; };
+		FD414BA4ABF6FB2A648722FA /* internxt.InternxtDesktop.vpn.systemextension in Embed System Extensions */ = {isa = PBXBuildFile; fileRef = 3638DED34673E61A65CFC6AE /* internxt.InternxtDesktop.vpn.systemextension */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		8E78D94C83AB338FE5F96B9B /* VPNExtensionXPCProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3FE2750394CFC4CB858F319 /* VPNExtensionXPCProtocol.swift */; };
+		5EF05514FFCF00C54F6CFAD4 /* VPNExtensionXPCProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3FE2750394CFC4CB858F319 /* VPNExtensionXPCProtocol.swift */; };
+		259351F00C3E296E56C07718 /* AppLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60D917DC57D78C0F0C38CC1B /* AppLink.swift */; };
+		25B98721725B95F29AAC7F57 /* VPNTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 216A8E8788620BAFDFAC476C /* VPNTunnel.swift */; };
+		3432AC5592BF0F20D6A21E47 /* VPNServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62A9DC49817EF40CE5C95600 /* VPNServiceTests.swift */; };
+		C6C01BA29F1A7BCC99766BDF /* PublicAddressAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1215EEEDB788BA6E194D0332 /* PublicAddressAPITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -429,6 +453,13 @@
 			remoteGlobalIDString = 31DEAEAD2B75139400E76D53;
 			remoteInfo = XPCBackupService;
 		};
+		64246BD754D97F8A961E5040 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E1FB2D1C2A76BF0200473AE1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 58D00E57B9D707717DF41DB4;
+			remoteInfo = VPNExtension;
+		};
 		AAA6F6402E5F9DE1000082ED /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = E1FB2D1C2A76BF0200473AE1 /* Project object */;
@@ -437,6 +468,13 @@
 			remoteInfo = Helper;
 		};
 		E15F8C292B762B0400C60EFA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E1FB2D1C2A76BF0200473AE1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E1FB2D232A76BF0200473AE1;
+			remoteInfo = InternxtDesktop;
+		};
+		0FC49ACBDA9E46C879E75508 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = E1FB2D1C2A76BF0200473AE1 /* Project object */;
 			proxyType = 1;
@@ -544,6 +582,17 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E1F334EBD40F832F06DD93F1 /* Embed System Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(SYSTEM_EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				FD414BA4ABF6FB2A648722FA /* internxt.InternxtDesktop.vpn.systemextension in Embed System Extensions */,
+			);
+			name = "Embed System Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E1FB2D652A76C2AE00473AE1 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -558,6 +607,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		23FB73EFE22B2352836D4457 /* VPNFreePlanBanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNFreePlanBanner.swift; sourceTree = "<group>"; };
 		310452682B4B05AE00984716 /* BackupConfigView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupConfigView.swift; sourceTree = "<group>"; };
 		3104526B2B4B1C4900984716 /* DeleteBackupDialogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteBackupDialogView.swift; sourceTree = "<group>"; };
 		3104526D2B4B1C5C00984716 /* StopBackupDialogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopBackupDialogView.swift; sourceTree = "<group>"; };
@@ -585,10 +635,12 @@
 		31DEAEC02B75143F00E76D53 /* XPCBackupServiceDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPCBackupServiceDelegate.swift; sourceTree = "<group>"; };
 		31EBEF722B32006F0017590F /* WidgetBackupBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBackupBannerView.swift; sourceTree = "<group>"; };
 		31ED949C2B7151E200EF699F /* DecryptUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecryptUtils.swift; sourceTree = "<group>"; };
+		3638DED34673E61A65CFC6AE /* internxt.InternxtDesktop.vpn.systemextension */ = {isa = PBXFileReference; explicitFileType = "wrapper.system-extension"; includeInIndex = 0; path = internxt.InternxtDesktop.vpn.systemextension; sourceTree = BUILT_PRODUCTS_DIR; };
 		475B9361305AB55F00E9F330 /* MailBridgeControlServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailBridgeControlServer.swift; sourceTree = "<group>"; };
 		475B9363305BF76000E9F330 /* MailBridgeErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailBridgeErrorView.swift; sourceTree = "<group>"; };
 		475B9364305BF76000E9F330 /* MailBridgeIdentitySetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailBridgeIdentitySetupView.swift; sourceTree = "<group>"; };
 		475B936A305BF7E500E9F330 /* APIClientError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClientError.swift; sourceTree = "<group>"; };
+		47676468D9D412CDBDEF2C5B /* CONNECTHandshake.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CONNECTHandshake.swift; sourceTree = "<group>"; };
 		4792C7C1305055550098B744 /* MailBridgeTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailBridgeTabView.swift; sourceTree = "<group>"; };
 		4792C7D0015055470098B744 /* MailBridgeComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailBridgeComponents.swift; sourceTree = "<group>"; };
 		4792C7D0035055470098B744 /* MailBridgeLockedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailBridgeLockedView.swift; sourceTree = "<group>"; };
@@ -599,6 +651,15 @@
 		4792C7E1015055470098B744 /* MailBridgeProcess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailBridgeProcess.swift; sourceTree = "<group>"; };
 		4792C7E1035055470098B744 /* MailBridgeResources/mail-bridge */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "MailBridgeResources/mail-bridge"; sourceTree = "<group>"; };
 		4792C7E1075055470098B744 /* MailProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailProfile.swift; sourceTree = "<group>"; };
+		6C21CD2E67E29B088E6013DC /* VPNConnectedView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNConnectedView.swift; sourceTree = "<group>"; };
+		90173602421348225E927C4D /* VPNConnectingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNConnectingView.swift; sourceTree = "<group>"; };
+		9E84DE1446949651C171FF7B /* VPNTabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNTabView.swift; sourceTree = "<group>"; };
+		641D547A3F16CCBED9783575 /* VPNExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = VPNExtension.entitlements; sourceTree = "<group>"; };
+		7A3E9C1D5B2F4A6E8D0C1B27 /* VPNExtensionDebug.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = VPNExtensionDebug.entitlements; sourceTree = "<group>"; };
+		7D7E80B1D1C90D67DD0F6F42 /* CONNECTHandshakeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CONNECTHandshakeTests.swift; sourceTree = "<group>"; };
+		804995D99335F8B273672A5A /* ProxyRelay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProxyRelay.swift; sourceTree = "<group>"; };
+		8A9F317EF73F992F36B9A8CC /* main.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		9B546E13FE28E3B0F5609713 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0424152FE36A22001E29EF /* StorageFullDialogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageFullDialogView.swift; sourceTree = "<group>"; };
 		AA08890D2C4AF27C00D5CC40 /* SyncExtensionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SyncExtensionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA08890F2C4AF27C00D5CC40 /* SyncExtensionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncExtensionTests.swift; sourceTree = "<group>"; };
@@ -688,6 +749,10 @@
 		AAF71A6D2CDF180100476000 /* UploadFileWorkspaceUseCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFileWorkspaceUseCase.swift; sourceTree = "<group>"; };
 		AAFF86C32FAB8895008466D1 /* CopyInternxtLinkUseCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopyInternxtLinkUseCase.swift; sourceTree = "<group>"; };
 		AAFFBE282C50AC4F00C76528 /* GenericRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenericRepository.swift; sourceTree = "<group>"; };
+		AFB18E37680A05707D51A27C /* VPNRegionPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNRegionPicker.swift; sourceTree = "<group>"; };
+		B41CF2CCC57F906ECAC7B165 /* VPNErrorView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNErrorView.swift; sourceTree = "<group>"; };
+		C7285C4DF6B62C463A261FB0 /* VPNApprovalView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNApprovalView.swift; sourceTree = "<group>"; };
+		BD219E31034C573340ABE291 /* TransparentProxyProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransparentProxyProvider.swift; sourceTree = "<group>"; };
 		E106D45D2AB9DD8200E3BF7A /* CheckForUpdatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckForUpdatesView.swift; sourceTree = "<group>"; };
 		E106D45F2AB9FBDC00E3BF7A /* Phosphor-Light.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Phosphor-Light.ttf"; sourceTree = "<group>"; };
 		E106D4612AB9FD6300E3BF7A /* URL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URL.swift; sourceTree = "<group>"; };
@@ -819,9 +884,33 @@
 		E1FD926B2AB8F0FD00580F10 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		E1FD926C2AB8F15000580F10 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		E1FE2B292BC539810073B26D /* BackupRemoteSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRemoteSync.swift; sourceTree = "<group>"; };
+		E5FF0F84C9B28AF55ABBFE8A /* VPNDisconnectedView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNDisconnectedView.swift; sourceTree = "<group>"; };
+		F2B73207643DFEA1A0CFDA54 /* VPNService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNService.swift; sourceTree = "<group>"; };
+		B4F3B221F80A477F73D24FE2 /* PublicAddressAPI.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PublicAddressAPI.swift; sourceTree = "<group>"; };
+		F9EC8313E5F65611881FE559 /* AppCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppCard.swift; sourceTree = "<group>"; };
+		E296C908D90E50E2FC337C28 /* VPNExtensionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VPNExtensionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B3FE2750394CFC4CB858F319 /* VPNExtensionXPCProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNExtensionXPCProtocol.swift; sourceTree = "<group>"; };
+		60D917DC57D78C0F0C38CC1B /* AppLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLink.swift; sourceTree = "<group>"; };
+		216A8E8788620BAFDFAC476C /* VPNTunnel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNTunnel.swift; sourceTree = "<group>"; };
+		62A9DC49817EF40CE5C95600 /* VPNServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPN/VPNServiceTests.swift; sourceTree = "<group>"; };
+		1215EEEDB788BA6E194D0332 /* PublicAddressAPITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPN/PublicAddressAPITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		2749B70AD440985211881281 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2AF99945A86B502DBB51ADDF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		31DEAEAB2B75139400E76D53 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -948,6 +1037,15 @@
 			path = XPCBackupService;
 			sourceTree = "<group>";
 		};
+		3841CC57FD621B358C5C6954 /* VPNExtensionTests */ = {
+			isa = PBXGroup;
+			children = (
+				7D7E80B1D1C90D67DD0F6F42 /* CONNECTHandshakeTests.swift */,
+			);
+			name = VPNExtensionTests;
+			path = VPNExtensionTests;
+			sourceTree = "<group>";
+		};
 		4792C7C0305055470098B744 /* MailBridge */ = {
 			isa = PBXGroup;
 			children = (
@@ -974,6 +1072,49 @@
 			path = Mail;
 			sourceTree = "<group>";
 		};
+		927455393862440634B03388 /* VPN */ = {
+			isa = PBXGroup;
+			children = (
+				9E84DE1446949651C171FF7B /* VPNTabView.swift */,
+				E5FF0F84C9B28AF55ABBFE8A /* VPNDisconnectedView.swift */,
+				90173602421348225E927C4D /* VPNConnectingView.swift */,
+				6C21CD2E67E29B088E6013DC /* VPNConnectedView.swift */,
+				C7285C4DF6B62C463A261FB0 /* VPNApprovalView.swift */,
+				B41CF2CCC57F906ECAC7B165 /* VPNErrorView.swift */,
+				AFB18E37680A05707D51A27C /* VPNRegionPicker.swift */,
+				23FB73EFE22B2352836D4457 /* VPNFreePlanBanner.swift */,
+			);
+			name = VPN;
+			path = VPN;
+			sourceTree = "<group>";
+		};
+		9AD69BCE4630796DAE7812C4 /* VPN */ = {
+			isa = PBXGroup;
+			children = (
+				216A8E8788620BAFDFAC476C /* VPNTunnel.swift */,
+				F2B73207643DFEA1A0CFDA54 /* VPNService.swift */,
+				B4F3B221F80A477F73D24FE2 /* PublicAddressAPI.swift */,
+			);
+			name = VPN;
+			path = VPN;
+			sourceTree = "<group>";
+		};
+		5D7E5E8678F3D2A98F8D4D22 /* VPNExtension */ = {
+			isa = PBXGroup;
+			children = (
+				60D917DC57D78C0F0C38CC1B /* AppLink.swift */,
+				8A9F317EF73F992F36B9A8CC /* main.swift */,
+				BD219E31034C573340ABE291 /* TransparentProxyProvider.swift */,
+				804995D99335F8B273672A5A /* ProxyRelay.swift */,
+				47676468D9D412CDBDEF2C5B /* CONNECTHandshake.swift */,
+				9B546E13FE28E3B0F5609713 /* Info.plist */,
+				641D547A3F16CCBED9783575 /* VPNExtension.entitlements */,
+				7A3E9C1D5B2F4A6E8D0C1B27 /* VPNExtensionDebug.entitlements */,
+			);
+			name = VPNExtension;
+			path = VPNExtension;
+			sourceTree = "<group>";
+		};
 		AA08890E2C4AF27C00D5CC40 /* SyncExtensionTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -985,6 +1126,8 @@
 		AA08891A2C4AF29F00D5CC40 /* InternxtDesktopTests */ = {
 			isa = PBXGroup;
 			children = (
+				62A9DC49817EF40CE5C95600 /* VPNServiceTests.swift */,
+				1215EEEDB788BA6E194D0332 /* PublicAddressAPITests.swift */,
 				AA08891B2C4AF29F00D5CC40 /* InternxtDesktopTests.swift */,
 			);
 			path = InternxtDesktopTests;
@@ -1354,6 +1497,7 @@
 		E163105D2A8F8A570072989E /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				B3FE2750394CFC4CB858F319 /* VPNExtensionXPCProtocol.swift */,
 				AAFFBE272C50AC2B00C76528 /* Repository */,
 				E140C3312AC3798B00A88B9F /* Services */,
 				E140C3282AC3769C00A88B9F /* Models */,
@@ -1457,6 +1601,7 @@
 				E1A0AC602AB8639C005E71D6 /* AppTextArea.swift */,
 				E1CAB6772AFC3F740006EA1E /* AppSelector.swift */,
 				E17DB70B2C53F4600031B465 /* AppBreadcrumbs.swift */,
+				F9EC8313E5F65611881FE559 /* AppCard.swift */,
 			);
 			path = UIKit;
 			sourceTree = "<group>";
@@ -1497,6 +1642,8 @@
 				AA08890E2C4AF27C00D5CC40 /* SyncExtensionTests */,
 				AA08891A2C4AF29F00D5CC40 /* InternxtDesktopTests */,
 				AAA6F6382E5F9AA6000082ED /* Helper */,
+				5D7E5E8678F3D2A98F8D4D22 /* VPNExtension */,
+				3841CC57FD621B358C5C6954 /* VPNExtensionTests */,
 				E1FB2D6B2A76C3EC00473AE1 /* Frameworks */,
 				E1FB2D252A76BF0200473AE1 /* Products */,
 				E15F8C332B762BAE00C60EFA /* InternxtDesktopTests-Bridging-Header.h */,
@@ -1513,6 +1660,8 @@
 				AA08890D2C4AF27C00D5CC40 /* SyncExtensionTests.xctest */,
 				AA0889192C4AF29F00D5CC40 /* InternxtDesktopTests.xctest */,
 				AAA6F62F2E5F9A9D000082ED /* Helper */,
+				3638DED34673E61A65CFC6AE /* internxt.InternxtDesktop.vpn.systemextension */,
+				E296C908D90E50E2FC337C28 /* VPNExtensionTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -1567,6 +1716,7 @@
 				AACC83A52F7E068E0084FFB6 /* ClamAVScannerService.swift */,
 				AA9B1B992FB2D327000E582A /* FileLimitsService.swift */,
 				AA8B5F61302A23AB00F28F39 /* IssuesManager.swift */,
+				9AD69BCE4630796DAE7812C4 /* VPN */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -1594,6 +1744,7 @@
 				E1F616052A8D7DD9008C9E62 /* Auth */,
 				E1DB295B2A7D6424009036B8 /* Widget */,
 				E1DB29522A7D5695009036B8 /* UIKit */,
+				927455393862440634B03388 /* VPN */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -1653,6 +1804,41 @@
 			productReference = 31DEAEAE2B75139400E76D53 /* XPCBackupService.xpc */;
 			productType = "com.apple.product-type.xpc-service";
 		};
+		3534A8402157FC383C21D6CA /* VPNExtensionTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA1D0869ACE7EF39FAB272F6 /* Build configuration list for PBXNativeTarget "VPNExtensionTests" */;
+			buildPhases = (
+				F18D72B94769FD850D2F3D55 /* Sources */,
+				2749B70AD440985211881281 /* Frameworks */,
+				640FF726E29B63702309E0E8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VPNExtensionTests;
+			productName = VPNExtensionTests;
+			productReference = E296C908D90E50E2FC337C28 /* VPNExtensionTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		58D00E57B9D707717DF41DB4 /* VPNExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A4F9CD66BE7A1CD68DEEA899 /* Build configuration list for PBXNativeTarget "VPNExtension" */;
+			buildPhases = (
+				2D1ADFE4AEE0F2503AD75D8A /* Sources */,
+				2AF99945A86B502DBB51ADDF /* Frameworks */,
+				C1CDAC1F0E76DE412D4ADEC1 /* Resources */,
+				6B2C9E417D3A5F08C1E4A962 /* Stamp Debug build number */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VPNExtension;
+			productName = VPNExtension;
+			productReference = 3638DED34673E61A65CFC6AE /* internxt.InternxtDesktop.vpn.systemextension */;
+			productType = "com.apple.product-type.system-extension";
+		};
 		AA08890C2C4AF27C00D5CC40 /* SyncExtensionTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = AA0889142C4AF27C00D5CC40 /* Build configuration list for PBXNativeTarget "SyncExtensionTests" */;
@@ -1681,6 +1867,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				38845CCFAB2C6ACDCA7ED6A9 /* PBXTargetDependency */,
 			);
 			name = InternxtDesktopTests;
 			productName = InternxtDesktopTests;
@@ -1746,6 +1933,7 @@
 				AAA6667A2D4068E100C2B9DF /* CopyFiles */,
 				AAA6667D2D4068FE00C2B9DF /* CopyFiles */,
 				AAA6F63B2E5F9BB7000082ED /* CopyFiles */,
+				E1F334EBD40F832F06DD93F1 /* Embed System Extensions */,
 			);
 			buildRules = (
 			);
@@ -1753,6 +1941,7 @@
 				AAA6F6412E5F9DE1000082ED /* PBXTargetDependency */,
 				4778D3763052AFF900DAD486 /* PBXTargetDependency */,
 				4778D37B3052AFF900DAD486 /* PBXTargetDependency */,
+				BDD5B1E538DE6B3DB6CA21A1 /* PBXTargetDependency */,
 			);
 			name = InternxtDesktop;
 			packageProductDependencies = (
@@ -1863,6 +2052,8 @@
 				AA08890C2C4AF27C00D5CC40 /* SyncExtensionTests */,
 				AA0889182C4AF29F00D5CC40 /* InternxtDesktopTests */,
 				AAA6F62E2E5F9A9D000082ED /* Helper */,
+				58D00E57B9D707717DF41DB4 /* VPNExtension */,
+				3534A8402157FC383C21D6CA /* VPNExtensionTests */,
 			);
 		};
 /* End PBXProject section */
@@ -1876,6 +2067,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		640FF726E29B63702309E0E8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		AA08890B2C4AF27C00D5CC40 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1884,6 +2082,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AA0889172C4AF29F00D5CC40 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1CDAC1F0E76DE412D4ADEC1 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1968,9 +2173,41 @@
 			shellPath = /bin/sh;
 			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\n\"${BUILT_PRODUCTS_DIR}/LaunchAtLogin_LaunchAtLogin.bundle/Contents/Resources/copy-helper-swiftpm.sh\"\n";
 		};
+		6B2C9E417D3A5F08C1E4A962 /* Stamp Debug build number */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Stamp Debug build number";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/scripts/stamp-debug-build-number.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		2D1ADFE4AEE0F2503AD75D8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				259351F00C3E296E56C07718 /* AppLink.swift in Sources */,
+				5EF05514FFCF00C54F6CFAD4 /* VPNExtensionXPCProtocol.swift in Sources */,
+				394AC5970DB2AF62184C6021 /* main.swift in Sources */,
+				B1F7A77C3B1C8C5CF2500B42 /* TransparentProxyProvider.swift in Sources */,
+				66C11AF36E922AC076CFE54B /* ProxyRelay.swift in Sources */,
+				68F6CE3E6B977FF07ABBDCFE /* CONNECTHandshake.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		31DEAEAA2B75139400E76D53 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2040,6 +2277,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3432AC5592BF0F20D6A21E47 /* VPNServiceTests.swift in Sources */,
+				C6C01BA29F1A7BCC99766BDF /* PublicAddressAPITests.swift in Sources */,
 				AA08891C2C4AF29F00D5CC40 /* InternxtDesktopTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2112,6 +2351,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				25B98721725B95F29AAC7F57 /* VPNTunnel.swift in Sources */,
+				8E78D94C83AB338FE5F96B9B /* VPNExtensionXPCProtocol.swift in Sources */,
 				AAA6F6492E5FEDB6000082ED /* Cleaner.swift in Sources */,
 				E1D0D4172AF55C1500CF1F7F /* AnalyticsEvents.swift in Sources */,
 				E17DB7072C5288430031B465 /* BackupContentNavigator.swift in Sources */,
@@ -2270,6 +2511,17 @@
 				E17AA0242A8A70CE00C7EE6E /* AuthManager.swift in Sources */,
 				3120B5752B84FC5300F524F1 /* BackupTreeNodeSyncStatus.swift in Sources */,
 				3104526C2B4B1C4900984716 /* DeleteBackupDialogView.swift in Sources */,
+				8E4FF419CDD916BA7663BA5A /* AppCard.swift in Sources */,
+				CC9F3D81332CD768248B3B7E /* VPNService.swift in Sources */,
+				67BABE5505A7B8E2692FC1B2 /* PublicAddressAPI.swift in Sources */,
+				5B4E8E5316DDD8BB7F3DFA5D /* VPNTabView.swift in Sources */,
+				3413E2BA5626F63B2E9D2F61 /* VPNDisconnectedView.swift in Sources */,
+				74FC23FA5E316F8F652B6173 /* VPNConnectingView.swift in Sources */,
+				3D8D13BFEA82090489BDF2AB /* VPNConnectedView.swift in Sources */,
+				A3C24DDFC2B4DFBECC09721A /* VPNApprovalView.swift in Sources */,
+				1A2CDDE416F036202BC5830B /* VPNErrorView.swift in Sources */,
+				CB54569977F4AFFDC0EC824F /* VPNRegionPicker.swift in Sources */,
+				F705FE69CD1E28C490370E62 /* VPNFreePlanBanner.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2363,6 +2615,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F18D72B94769FD850D2F3D55 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5B3F7BCA3DCC2B1C617FA565 /* CONNECTHandshakeTests.swift in Sources */,
+				5351C819EDB3F37B088CB57F /* CONNECTHandshake.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -2381,10 +2642,21 @@
 			target = AAA6F62E2E5F9A9D000082ED /* Helper */;
 			targetProxy = AAA6F6402E5F9DE1000082ED /* PBXContainerItemProxy */;
 		};
+		BDD5B1E538DE6B3DB6CA21A1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = VPNExtension;
+			target = 58D00E57B9D707717DF41DB4 /* VPNExtension */;
+			targetProxy = 64246BD754D97F8A961E5040 /* PBXContainerItemProxy */;
+		};
 		E15F8C2A2B762B0400C60EFA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = E1FB2D232A76BF0200473AE1 /* InternxtDesktop */;
 			targetProxy = E15F8C292B762B0400C60EFA /* PBXContainerItemProxy */;
+		};
+		38845CCFAB2C6ACDCA7ED6A9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E1FB2D232A76BF0200473AE1 /* InternxtDesktop */;
+			targetProxy = 0FC49ACBDA9E46C879E75508 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -2402,6 +2674,23 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		139BEBC0743068691C40D6E8 /* Beta */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = JR4S3SY396;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = internxt.VPNExtensionTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Beta;
+		};
 		31DEAEBC2B75139400E76D53 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -2409,13 +2698,11 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_ENTITLEMENTS = XPCBackupService/XPCBackupServiceDebug.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 91;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=macosx*]" = JR4S3SY396;
+				DEVELOPMENT_TEAM = JR4S3SY396;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -2436,7 +2723,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.internxt.XPCBackupService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "match Direct com.internxt.XPCBackupService macos";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -2524,6 +2810,108 @@
 			};
 			name = Beta;
 		};
+		7CEE9854323CBABEC7C4C2BE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = VPNExtension/VPNExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 91;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=macosx*]" = JR4S3SY396;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VPNExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Internxt VPN";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MARKETING_VERSION = 2.7.2;
+				PRODUCT_BUNDLE_IDENTIFIER = internxt.InternxtDesktop.vpn;
+				PRODUCT_MODULE_NAME = VPNExtension;
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "match Direct internxt.InternxtDesktop.vpn macos";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8AFA4EEDAE6D081269274B6C /* Beta */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = VPNExtension/VPNExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 91;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=macosx*]" = JR4S3SY396;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VPNExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Internxt VPN";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MARKETING_VERSION = 2.7.2;
+				PRODUCT_BUNDLE_IDENTIFIER = internxt.InternxtDesktop.vpn;
+				PRODUCT_MODULE_NAME = VPNExtension;
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "match Direct internxt.InternxtDesktop.vpn macos";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Beta;
+		};
+		8E7B21B31DD0DC7CA954AA0A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = JR4S3SY396;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = internxt.VPNExtensionTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		906FB6972234F9E1744AB73C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = JR4S3SY396;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = internxt.VPNExtensionTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 		AA0889112C4AF27C00D5CC40 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -2598,6 +2986,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
@@ -2605,16 +2994,16 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Internxt.InternxtDesktopTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
+				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Internxt Drive.app/Contents/MacOS/Internxt Drive";
 			};
 			name = Debug;
 		};
@@ -2622,21 +3011,22 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = JR4S3SY396;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Internxt.InternxtDesktopTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
+				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Internxt Drive.app/Contents/MacOS/Internxt Drive";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -2645,21 +3035,22 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = JR4S3SY396;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Internxt.InternxtDesktopTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
+				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Internxt Drive.app/Contents/MacOS/Internxt Drive";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Beta;
@@ -2735,6 +3126,38 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Beta;
+		};
+		BFDA3D428D9F9FD7F9B95E47 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = VPNExtension/VPNExtensionDebug.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 91;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = JR4S3SY396;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VPNExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Internxt VPN";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MARKETING_VERSION = 2.7.2;
+				PRODUCT_BUNDLE_IDENTIFIER = internxt.InternxtDesktop.vpn;
+				PRODUCT_MODULE_NAME = VPNExtension;
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
 		};
 		E15F8C2C2B762B0400C60EFA /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -3103,14 +3526,12 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_ENTITLEMENTS = InternxtDesktop/InternxtDesktopDebug.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 91;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"InternxtDesktop/Preview Content\"";
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=macosx*]" = JR4S3SY396;
+				DEVELOPMENT_TEAM = JR4S3SY396;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -3122,8 +3543,8 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
+					"@executable_path/../ClamAVResources/lib",
 				);
-				"LD_RUNPATH_SEARCH_PATHS[arch=*]" = "@executable_path/../ClamAVResources/lib";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/InternxtDesktop/ClamAVResources/lib",
@@ -3133,9 +3554,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = internxt.InternxtDesktop;
 				PRODUCT_MODULE_NAME = Internxt;
 				PRODUCT_NAME = "Internxt Drive";
-				PROVISIONING_PROFILE = internxt_desktop_ci_profile;
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "match Direct internxt.InternxtDesktop macos";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -3192,12 +3611,10 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_ENTITLEMENTS = SyncExtension/SyncExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 91;
 				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=macosx*]" = JR4S3SY396;
+				DEVELOPMENT_TEAM = JR4S3SY396;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SyncExtension/Info.plist;
@@ -3213,7 +3630,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = internxt.InternxtDesktop.sync;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "match Direct internxt.InternxtDesktop.sync macos";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -3264,6 +3680,16 @@
 				31DEAEBC2B75139400E76D53 /* Debug */,
 				31DEAEBD2B75139400E76D53 /* Release */,
 				31DEAEBE2B75139400E76D53 /* Beta */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A4F9CD66BE7A1CD68DEEA899 /* Build configuration list for PBXNativeTarget "VPNExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7CEE9854323CBABEC7C4C2BE /* Release */,
+				BFDA3D428D9F9FD7F9B95E47 /* Debug */,
+				8AFA4EEDAE6D081269274B6C /* Beta */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -3334,6 +3760,16 @@
 				E1FB2D902A76C48600473AE1 /* Debug */,
 				E1FB2D912A76C48600473AE1 /* Release */,
 				E17AA0292A8A7EDD00C7EE6E /* Beta */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FA1D0869ACE7EF39FAB272F6 /* Build configuration list for PBXNativeTarget "VPNExtensionTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				906FB6972234F9E1744AB73C /* Release */,
+				8E7B21B31DD0DC7CA954AA0A /* Debug */,
+				139BEBC0743068691C40D6E8 /* Beta */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
