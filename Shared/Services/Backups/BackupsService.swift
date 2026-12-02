@@ -415,11 +415,32 @@ class BackupsService: ObservableObject {
                 ActivityEntry(filename: fileError.filename, kind: .backupUpload, status: .failed, errorMessage: fileError.error)
             }
             activityManager.saveActivityEntries(entries: entries)
+            updateDeviceDateAfterPartialBackup()
         }
 
         DispatchQueue.main.async { [weak self] in
             self?.currentDeviceHasBackup = true
             self?.backupUploadStatus = .Failed
+        }
+    }
+
+    private func updateDeviceDateAfterPartialBackup() {
+        Task {
+            do {
+                guard let currentDevice = self.currentDevice else {
+                    throw BackupError.cannotGetCurrentDevice
+                }
+                try await self.updateDeviceDate(device: currentDevice)
+                UserDefaults.standard.set(Date(), forKey: LAST_BACKUP_TIME_KEY)
+                await UsageManager.shared.updateUsage()
+            } catch {
+                if let apiError = error as? APIClientError {
+                    logger.error("Cannot update device date after partial backup \(String(decoding: apiError.responseBody, as: UTF8.self))")
+                } else {
+                    logger.error("Cannot update device date after partial backup \(error)")
+                }
+                error.reportToSentry()
+            }
         }
     }
 
