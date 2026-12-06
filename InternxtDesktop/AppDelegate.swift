@@ -88,7 +88,11 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         APIClient.onUnauthorized = {
             DispatchQueue.main.async {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    NotificationCenter.default.post(name: .userDidLogout, object: nil)
+                    NotificationCenter.default.post(
+                        name: .userDidLogout,
+                        object: nil,
+                        userInfo: [SIGN_OUT_REASON_USER_INFO_KEY: SignOutReason.sessionExpired]
+                    )
                 }
             }
         }
@@ -120,7 +124,11 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
             object: nil,
             queue: .main
         ) { _ in
-            NotificationCenter.default.post(name: .userDidLogout, object: nil)
+            NotificationCenter.default.post(
+                name: .userDidLogout,
+                object: nil,
+                userInfo: [SIGN_OUT_REASON_USER_INFO_KEY: SignOutReason.sessionExpired]
+            )
         }
 
        
@@ -195,16 +203,19 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 self.globalUIManager.setAppStatus(.loading)
                 self.loginSuccess()
             } else {
+                let reason = self.authManager.lastSignOutReason ?? (self.config.isSessionExpired() ? .sessionExpired : nil)
                 self.destroyWidget()
-                self.logger.info("User is logged out, closing session")
+                self.logger.info("User is logged out, closing session (reason: \(reason?.rawValue ?? "none"))")
                 self.refreshTokensTimer?.cancel()
                 self.globalUIManager.setAppStatus(.loading)
                 
-                self.logoutSuccess()
-                do {
-                    try self.activityManager.clean()
-                } catch {
-                    error.reportToSentry()
+                self.logoutSuccess(reason: reason)
+                if reason != .sessionExpired {
+                    do {
+                        try self.activityManager.clean()
+                    } catch {
+                        error.reportToSentry()
+                    }
                 }
             }
             
@@ -222,13 +233,26 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     
     
     @objc func handleUserLogout(_ notification: Notification) {
-        self.logger.info("🔴 User logout due 401 error")
+        let reason = (notification.userInfo?[SIGN_OUT_REASON_USER_INFO_KEY] as? SignOutReason) ?? .sessionExpired
+        self.logger.info("🔴 User logout triggered (reason: \(reason.rawValue))")
         DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if reason == .sessionExpired && !self.authManager.isLoggedIn {
+                if self.authManager.lastSignOutReason == .userInitiated {
+                    self.logger.info("ℹ️ Ignoring late sessionExpired notification after manual logout")
+                    return
+                }
+                if self.config.isSessionExpired() {
+                    self.logger.info("ℹ️ Session expiration already handled, surfacing auth window")
+                    self.openAuthWindow()
+                    return
+                }
+            }
             do {
-                try self?.authManager.signOut()
-                self?.logger.info("✅ Successfully signed out user from main app due to 401 error")
+                try self.authManager.signOut(reason: reason)
+                self.logger.info("✅ Successfully signed out user from main app (reason: \(reason.rawValue))")
             } catch {
-                self?.logger.error("❌ Failed to sign out user in main app: \(error)")
+                self.logger.error("❌ Failed to sign out user in main app: \(error)")
                 error.reportToSentry()
             }
         }
@@ -306,8 +330,12 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         if let url = urls.first {
             if url.host == "session-expired" {
-                self.logger.info("🔴 Received session-expired deeplink, performing logout")
-                NotificationCenter.default.post(name: .userDidLogout, object: nil)
+                self.logger.info("🔴 Received session-expired deeplink, handling session expiration")
+                NotificationCenter.default.post(
+                    name: .userDidLogout,
+                    object: nil,
+                    userInfo: [SIGN_OUT_REASON_USER_INFO_KEY: SignOutReason.sessionExpired]
+                )
                 NSApp.activate(ignoringOtherApps: true)
                 return
             }
@@ -446,6 +474,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         
         Task {
             do {
+                let previousUserUUID = config.getLastUserUUID() ?? config.getUser()?.uuid
                 self.startTokensRefreshing()
                 try await authManager.initializeCurrentUser()
                 self.logger.info("✅ Current user initialized")
@@ -458,13 +487,25 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                     throw AuthError.noUserFound
                 }
 
-                try await domainManager.initFileProviderForUser(user:user)
+                let workspaces = self.authManager.availableWorkspaces ?? []
+                let currentDomainIdentifiers = Set([user.uuid] + workspaces.map { $0.workspaceUser.workspaceId })
+
+                if let previousUserUUID, previousUserUUID != user.uuid {
+                    self.logger.info("🔄 Account switch detected (\(previousUserUUID) -> \(user.uuid)), cleaning up previous user's activity and backups")
+                    try? await MainActor.run {
+                        try self.activityManager.clean()
+                    }
+                    try? backupsService.clean()
+                }
+
+                await domainManager.removeForeignDomains(keeping: currentDomainIdentifiers)
+
+                authManager.completeSessionActivation(forUserUUID: user.uuid)
+
+                try await domainManager.initFileProviderForUser(user: user)
 
                 
                 self.logger.info("Login success")
-                guard let workspaces = self.authManager.availableWorkspaces else {
-                    return
-                }
                 try await domainManager.initFileProviderForUserWorkspace(user: user, workspaces: workspaces)
                 
                 self.logger.info("Workspaces setted correctly")
@@ -547,7 +588,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         
     }
     
-    private func logoutSuccess() {
+    private func logoutSuccess(reason: SignOutReason?) {
         FeaturesService.shared.clearCachedFeatures()
         Task { @MainActor in self.mailBridgeService.reset() }
         Task { @MainActor in self.vpnService.reset() }
@@ -558,13 +599,35 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         self.windowsManager.closeAll(except: ["auth"])
         self.destroyWidget()
         self.cleanUpTimers()
-        do {
-            try backupsService.clean()
-        } catch {
-            error.reportToSentry()
+
+        switch reason {
+        case .sessionExpired:
+            do {
+                try backupsService.stopBackupUpload()
+                try backupsService.stopBackupDownload()
+            } catch {
+                error.reportToSentry()
+            }
+            var domainIds = authManager.lastSignedOutDomainIdentifiers
+            if domainIds.isEmpty {
+                if let lastUUID = config.getLastUserUUID() ?? config.getUser()?.uuid {
+                    domainIds.append(lastUUID)
+                }
+                domainIds.append(contentsOf: (config.getWorkspaces() ?? []).map { $0.workspaceUser.workspaceId })
+            }
+            domainManager.scheduleDisconnectDomains(scope: .only(domainIds))
+
+        case .userInitiated, .accountSwitch:
+            do {
+                try backupsService.clean()
+            } catch {
+                error.reportToSentry()
+            }
+            domainManager.scheduleExitDomain(scope: .only(authManager.lastSignedOutDomainIdentifiers))
+
+        case nil:
+            self.logger.info("ℹ️ Logged out state with no sign-out reason (fresh launch); keeping FileProvider domains untouched")
         }
-        domainManager.scheduleExitDomain()
-        
     }
     
     

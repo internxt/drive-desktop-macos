@@ -62,7 +62,7 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
         guard let user = authManager.user else {
             do {
                 logger.error("Cannot find user in auth manager, cannot initialize extension")
-                try authManager.signOut()
+                try authManager.signOut(reason: .sessionExpired)
             }catch {
                 logger.error("error to logout user \(error.localizedDescription)")
             }
@@ -200,26 +200,13 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
         }
         
         do {
-            try authManager.signOut()
+            try authManager.signOut(reason: .sessionExpired)
            
         } catch {
             logger.error("❌ Failed to clear credentials: \(error)")
         }
         
-        Task {
-            do {
-                for domain in try await NSFileProviderManager.domains() {
-                    do {
-                        try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData)
-                    } catch {
-                        try? await NSFileProviderManager.remove(domain)
-                    }
-                    logger.info("✅ Domain '\(domain.displayName)' removed")
-                }
-            } catch {
-                logger.error("❌ Failed to remove domains: \(error)")
-            }
-        }
+        logger.info("🔌 SyncExtension: Session expired — preserving FileProvider domain (disconnect handled by main app)")
     }
     
     func refreshAuthTokensIfNeeded() -> Void {

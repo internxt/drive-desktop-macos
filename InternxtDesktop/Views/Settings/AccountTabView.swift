@@ -45,7 +45,7 @@ struct AccountTabView: View {
     
     func handleLogout() {
         do {
-            try authManager.signOut()
+            try authManager.signOut(reason: .userInitiated)
         } catch {
             error.reportToSentry()
         }
