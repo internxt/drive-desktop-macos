@@ -58,14 +58,19 @@ class AuthManager: ObservableObject {
     @Published public var availableWorkspaces: [AvailableWorkspace]? = []
     @Published public var workspaceCredentials: WorkspaceCredentialsResponse? = nil
 
-    public let config = ConfigLoader()
+    public private(set) var lastSignOutReason: SignOutReason? = nil
+    public private(set) var lastSignedOutDomainIdentifiers: [String] = []
+
+    public let config: ConfigLoader
     public let cryptoUtils = CryptoUtils()
     private let REFRESH_TOKEN_DEADLINE_SECONDS = 14400
-    init() {
+    init(config: ConfigLoader = ConfigLoader()) {
+        self.config = config
         self.isLoggedIn = checkIsLoggedIn()
         self.user = config.getUser()
         self.availableWorkspaces = config.getWorkspaces()
         self.workspaceCredentials = config.getWorkspaceCredentials()
+        self.lastSignOutReason = config.getLastSignOutReason()
     }
     
     public var mnemonic: String? {
@@ -150,19 +155,57 @@ class AuthManager: ObservableObject {
         self.logger.info("Auth details stored correctly, user is logged in")
     }
     
-    func signOut() throws {
-        
+    func completeSessionActivation(forUserUUID userUUID: String) {
+        config.setLastUserUUID(userUUID)
+        config.setSessionExpired(false)
+        config.clearLastSignOutReason()
+        lastSignOutReason = nil
+        lastSignedOutDomainIdentifiers = []
+    }
+
+    func signOut(reason: SignOutReason) throws {
+        let currentUserUUID = config.getUser()?.uuid ?? user?.uuid ?? config.getLastUserUUID()
+        let currentWorkspaceIds = (config.getWorkspaces() ?? availableWorkspaces ?? []).map { $0.workspaceUser.workspaceId }
+        var domainIds: [String] = []
+        if let currentUserUUID {
+            domainIds.append(currentUserUUID)
+        }
+        domainIds.append(contentsOf: currentWorkspaceIds)
+        lastSignedOutDomainIdentifiers = domainIds
+
         try config.removeAuthToken()
         config.removeLegacyAuthToken()
         try config.removeMnemonic()
-        try config.removeWorkspaces()
         try config.removeWorkspaceCredentials()
         try config.removeWorkspaceMnemonicInfo()
         try? config.removeMailBridgePassword()
-        try config.removeUser()
-        user = nil
-        isLoggedIn = false
-        self.logger.info("Auth details removed correctly, user is logged out")
+
+        switch reason {
+        case .sessionExpired:
+            if let currentUserUUID {
+                config.setLastUserUUID(currentUserUUID)
+            }
+            config.setLastSignOutReason(.sessionExpired)
+            config.setSessionExpired(true)
+            lastSignOutReason = .sessionExpired
+            workspaceCredentials = nil
+            user = nil
+            isLoggedIn = false
+            self.logger.info("Session expired: cleared sensitive credentials while preserving user metadata and offline items")
+
+        case .userInitiated, .accountSwitch:
+            try config.removeWorkspaces()
+            try config.removeUser()
+            config.clearLastUserUUID()
+            config.setSessionExpired(false)
+            config.setLastSignOutReason(reason)
+            lastSignOutReason = reason
+            user = nil
+            availableWorkspaces = []
+            workspaceCredentials = nil
+            isLoggedIn = false
+            self.logger.info("Auth details removed correctly (\(reason.rawValue)), user is logged out")
+        }
     }
     
     func handleSignInDeeplink(url: URL) throws -> Bool {

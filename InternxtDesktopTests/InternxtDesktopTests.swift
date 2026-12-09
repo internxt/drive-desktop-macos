@@ -6,30 +6,545 @@
 //
 
 import XCTest
+import FileProvider
+import InternxtSwiftCore
+@testable import Internxt
 
 final class InternxtDesktopTests: XCTestCase {
+    private var suiteName: String!
+    private var testDefaults: UserDefaults!
 
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+        suiteName = "test.internxt.fix1.\(UUID().uuidString)"
+        testDefaults = UserDefaults(suiteName: suiteName)!
     }
 
     override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+        testDefaults.removePersistentDomain(forName: suiteName)
+        testDefaults = nil
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
+    // MARK: - Helpers
+
+    private func makeDriveUser(uuid: String, email: String = "user@internxt.com") throws -> DriveUser {
+        let json = """
+        {
+            "email": "\(email)",
+            "avatar": null,
+            "bridgeUser": "bridge-\(uuid)",
+            "bucket": "bucket-\(uuid)",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "name": "Test",
+            "lastname": "User",
+            "root_folder_id": 123,
+            "userId": "id-\(uuid)",
+            "username": "testuser",
+            "uuid": "\(uuid)"
+        }
+        """
+        return try JSONDecoder().decode(DriveUser.self, from: Data(json.utf8))
     }
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        measure {
-            // Put the code you want to measure the time of here.
+    private func makeWorkspace(workspaceId: String) throws -> AvailableWorkspace {
+        let json = """
+        {
+            "workspaceUser": {
+                "id": "wu-1",
+                "memberId": "member-1",
+                "key": "encrypted-key",
+                "workspaceId": "\(workspaceId)",
+                "rootFolderId": "root-ws-1",
+                "spaceLimit": 1000,
+                "driveUsage": 100,
+                "backupsUsage": 0,
+                "deactivated": false,
+                "member": null,
+                "createdAt": "2026-01-01T00:00:00.000Z",
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            "workspace": {
+                "id": "\(workspaceId)",
+                "ownerId": "owner-1",
+                "address": "Test Address",
+                "name": "Test Workspace",
+                "description": "",
+                "avatar": null,
+                "defaultTeamId": "team-1",
+                "workspaceUserId": "wu-1",
+                "setupCompleted": true,
+                "rootFolderId": "root-ws-1",
+                "numberOfSeats": 5,
+                "phoneNumber": null,
+                "createdAt": "2026-01-01T00:00:00.000Z",
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+        }
+        """
+        return try JSONDecoder().decode(AvailableWorkspace.self, from: Data(json.utf8))
+    }
+
+    // MARK: - AuthManager & ConfigLoader Session Preservation Tests
+
+    func test_signOutSessionExpired_clearsSensitiveCredentialsAndPreservesUserMetadata() throws {
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let user = try makeDriveUser(uuid: "user-uuid-1")
+        let workspace = try makeWorkspace(workspaceId: "workspace-uuid-1")
+
+        try config.setAuthToken(authToken: "jwt-token")
+        try config.setMnemonic(mnemonic: "word1 word2 word3")
+        try config.setPrivateKey(privateKey: "private-key")
+        try config.setUser(user: user)
+        try config.setAvailableWorkspaces(workspaces: [workspace])
+
+        let authManager = AuthManager(config: config)
+        XCTAssertTrue(authManager.isLoggedIn)
+
+        try authManager.signOut(reason: .sessionExpired)
+
+        XCTAssertFalse(authManager.isLoggedIn)
+        XCTAssertEqual(authManager.lastSignOutReason, .sessionExpired)
+        XCTAssertEqual(authManager.lastSignedOutDomainIdentifiers, ["user-uuid-1", "workspace-uuid-1"])
+        XCTAssertTrue(config.isSessionExpired())
+        XCTAssertEqual(config.getLastSignOutReason(), .sessionExpired)
+        XCTAssertEqual(config.getLastUserUUID(), "user-uuid-1")
+
+        // Sensitive credentials removed
+        XCTAssertNil(config.getAuthToken())
+        XCTAssertNil(config.getMnemonic())
+        XCTAssertNil(config.getPrivateKey())
+        XCTAssertNil(config.getWorkspaceCredentials())
+
+        // Non-sensitive domain metadata preserved
+        XCTAssertEqual(config.getUser()?.uuid, "user-uuid-1")
+        XCTAssertEqual(config.getWorkspaces()?.first?.workspaceUser.workspaceId, "workspace-uuid-1")
+    }
+
+    func test_signOutUserInitiated_clearsUserMetadataAndLastUserUUID() throws {
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let user = try makeDriveUser(uuid: "user-uuid-2")
+
+        try config.setAuthToken(authToken: "jwt-token")
+        try config.setMnemonic(mnemonic: "word1 word2 word3")
+        try config.setUser(user: user)
+
+        let authManager = AuthManager(config: config)
+        try authManager.signOut(reason: .userInitiated)
+
+        XCTAssertFalse(authManager.isLoggedIn)
+        XCTAssertEqual(authManager.lastSignOutReason, .userInitiated)
+        XCTAssertEqual(authManager.lastSignedOutDomainIdentifiers, ["user-uuid-2"])
+        XCTAssertFalse(config.isSessionExpired())
+        XCTAssertNil(config.getAuthToken())
+        XCTAssertNil(config.getMnemonic())
+        XCTAssertNil(config.getUser())
+        XCTAssertNil(config.getLastUserUUID())
+    }
+
+    func test_completeSessionActivation_resetsExpiredFlagsAndRecordsUserUUID() throws {
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let user = try makeDriveUser(uuid: "user-uuid-3")
+        try config.setAuthToken(authToken: "jwt-token")
+        try config.setMnemonic(mnemonic: "word1 word2 word3")
+        try config.setUser(user: user)
+
+        let authManager = AuthManager(config: config)
+        try authManager.signOut(reason: .sessionExpired)
+        XCTAssertTrue(config.isSessionExpired())
+
+        authManager.completeSessionActivation(forUserUUID: user.uuid)
+
+        XCTAssertFalse(config.isSessionExpired())
+        XCTAssertNil(config.getLastSignOutReason())
+        XCTAssertNil(authManager.lastSignOutReason)
+        XCTAssertEqual(config.getLastUserUUID(), user.uuid)
+        XCTAssertTrue(authManager.lastSignedOutDomainIdentifiers.isEmpty)
+    }
+
+    // MARK: - FileProviderDomainManager Tests
+
+    func test_disconnectDomains_usesTemporaryOptionAndNeverRemovesDomain() async {
+        let fake = FakeFileProviderDomainController(initialDomains: [
+            RegisteredFileProviderDomain(
+                identifier: "user-uuid-1",
+                displayName: "",
+                isDisconnected: false,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("user-uuid-1"), displayName: "")
+            )
+        ])
+        let manager = FileProviderDomainManager(controller: fake)
+
+        await manager.disconnectDomains(scope: .only(["user-uuid-1"]), reason: "Session expired")
+
+        XCTAssertEqual(fake.disconnectedCalls.count, 1)
+        XCTAssertEqual(fake.disconnectedCalls.first?.identifier, "user-uuid-1")
+        XCTAssertEqual(fake.disconnectedCalls.first?.options, [.temporary])
+        XCTAssertTrue(fake.removedIdentifiers.isEmpty)
+        XCTAssertEqual(fake.registeredDomains.count, 1)
+        XCTAssertTrue(fake.registeredDomains[0].isDisconnected)
+    }
+
+    func test_disconnectDomains_withEmptyOnlyScope_isNoOpAndDoesNotDisconnectAnyDomain() async {
+        let fake = FakeFileProviderDomainController(initialDomains: [
+            RegisteredFileProviderDomain(
+                identifier: "user-uuid-1",
+                displayName: "",
+                isDisconnected: false,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("user-uuid-1"), displayName: "")
+            )
+        ])
+        let manager = FileProviderDomainManager(controller: fake)
+
+        await manager.disconnectDomains(scope: .only([]), reason: "Session expired")
+
+        XCTAssertTrue(fake.disconnectedCalls.isEmpty)
+        XCTAssertTrue(fake.removedIdentifiers.isEmpty)
+        XCTAssertFalse(fake.registeredDomains[0].isDisconnected)
+    }
+
+    func test_initFileProviderForUser_reconnectsExistingDisconnectedDomainWithoutAddingOrRemoving() async throws {
+        let user = try makeDriveUser(uuid: "user-uuid-1")
+        let fake = FakeFileProviderDomainController(initialDomains: [
+            RegisteredFileProviderDomain(
+                identifier: "user-uuid-1",
+                displayName: "",
+                isDisconnected: true,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("user-uuid-1"), displayName: "")
+            )
+        ])
+        let manager = FileProviderDomainManager(controller: fake)
+
+        try await manager.initFileProviderForUser(user: user)
+
+        XCTAssertTrue(fake.addedIdentifiers.isEmpty)
+        XCTAssertTrue(fake.removedIdentifiers.isEmpty)
+        XCTAssertEqual(fake.reconnectedIdentifiers, ["user-uuid-1"])
+        XCTAssertEqual(fake.resolvedErrorIdentifiers, ["user-uuid-1"])
+        XCTAssertEqual(fake.signaledIdentifiers, ["user-uuid-1"])
+        XCTAssertFalse(fake.registeredDomains[0].isDisconnected)
+    }
+
+    func test_initFileProviderForUser_addsDomainWhenMissingAndSignalsWorkingSet() async throws {
+        let user = try makeDriveUser(uuid: "user-uuid-new")
+        let fake = FakeFileProviderDomainController(initialDomains: [])
+        let manager = FileProviderDomainManager(controller: fake)
+
+        try await manager.initFileProviderForUser(user: user)
+
+        XCTAssertEqual(fake.addedIdentifiers, ["user-uuid-new"])
+        XCTAssertTrue(fake.reconnectedIdentifiers.isEmpty)
+        XCTAssertEqual(fake.signaledIdentifiers, ["user-uuid-new"])
+    }
+
+    func test_exitDomain_removesOnlyMatchingIdentifiersAndRecordsPreservedURL() async {
+        let preserved = URL(fileURLWithPath: "/tmp/preserved-test")
+        let fake = FakeFileProviderDomainController(
+            initialDomains: [
+                RegisteredFileProviderDomain(
+                    identifier: "user-uuid-1",
+                    displayName: "",
+                    isDisconnected: false,
+                    domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("user-uuid-1"), displayName: "")
+                ),
+                RegisteredFileProviderDomain(
+                    identifier: "other-domain",
+                    displayName: "Other",
+                    isDisconnected: false,
+                    domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("other-domain"), displayName: "Other")
+                )
+            ],
+            preservedURLToReturn: preserved
+        )
+        let manager = FileProviderDomainManager(controller: fake)
+
+        await manager.exitDomain(scope: .only(["user-uuid-1"]))
+
+        XCTAssertEqual(fake.removedIdentifiers, ["user-uuid-1"])
+        XCTAssertEqual(fake.registeredDomains.map(\.identifier), ["other-domain"])
+
+        let expectation = expectation(description: "lastPreservedDataURL updated on main queue")
+        DispatchQueue.main.async {
+            XCTAssertEqual(manager.lastPreservedDataURL, preserved)
+            expectation.fulfill()
+        }
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+
+    func test_exitDomain_withEmptyOnlyScope_isNoOpAndDoesNotRemoveAnyDomain() async {
+        let fake = FakeFileProviderDomainController(initialDomains: [
+            RegisteredFileProviderDomain(
+                identifier: "user-uuid-1",
+                displayName: "",
+                isDisconnected: false,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("user-uuid-1"), displayName: "")
+            )
+        ])
+        let manager = FileProviderDomainManager(controller: fake)
+
+        await manager.exitDomain(scope: .only([]))
+
+        XCTAssertTrue(fake.removedIdentifiers.isEmpty)
+        XCTAssertEqual(fake.registeredDomains.map(\.identifier), ["user-uuid-1"])
+    }
+
+    func test_exitDomain_withAllScope_removesAllDomains() async {
+        let fake = FakeFileProviderDomainController(initialDomains: [
+            RegisteredFileProviderDomain(
+                identifier: "user-uuid-1",
+                displayName: "",
+                isDisconnected: false,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("user-uuid-1"), displayName: "")
+            ),
+            RegisteredFileProviderDomain(
+                identifier: "workspace-uuid-1",
+                displayName: "for Business",
+                isDisconnected: false,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("workspace-uuid-1"), displayName: "for Business")
+            )
+        ])
+        let manager = FileProviderDomainManager(controller: fake)
+
+        await manager.exitDomain(scope: .all)
+
+        XCTAssertEqual(fake.removedIdentifiers, ["user-uuid-1", "workspace-uuid-1"])
+        XCTAssertTrue(fake.registeredDomains.isEmpty)
+    }
+
+    func test_removeForeignDomains_removesPreviousUserDomainAndKeepsNewUserDomain() async {
+        let fake = FakeFileProviderDomainController(initialDomains: [
+            RegisteredFileProviderDomain(
+                identifier: "old-user",
+                displayName: "",
+                isDisconnected: true,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("old-user"), displayName: "")
+            ),
+            RegisteredFileProviderDomain(
+                identifier: "new-user",
+                displayName: "",
+                isDisconnected: false,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("new-user"), displayName: "")
+            )
+        ])
+        let manager = FileProviderDomainManager(controller: fake)
+
+        await manager.removeForeignDomains(keeping: ["new-user"])
+
+        XCTAssertEqual(fake.removedIdentifiers, ["old-user"])
+        XCTAssertEqual(fake.registeredDomains.map(\.identifier), ["new-user"])
+    }
+
+    func test_initFileProviderForUserWorkspace_reconnectsExistingWorkspaceDomain() async throws {
+        let user = try makeDriveUser(uuid: "user-uuid-1")
+        let workspace = try makeWorkspace(workspaceId: "ws-uuid-1")
+        let fake = FakeFileProviderDomainController(initialDomains: [
+            RegisteredFileProviderDomain(
+                identifier: "ws-uuid-1",
+                displayName: "for Business",
+                isDisconnected: true,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("ws-uuid-1"), displayName: "for Business")
+            )
+        ])
+        let manager = FileProviderDomainManager(controller: fake)
+
+        try await manager.initFileProviderForUserWorkspace(user: user, workspaces: [workspace])
+
+        XCTAssertTrue(fake.addedIdentifiers.isEmpty)
+        XCTAssertEqual(fake.reconnectedIdentifiers, ["ws-uuid-1"])
+        XCTAssertEqual(fake.resolvedErrorIdentifiers, ["ws-uuid-1"])
+        XCTAssertEqual(fake.signaledIdentifiers, ["ws-uuid-1"])
+    }
+
+    func test_accountSwitch_waitsPostRemovalCooldownBetweenRemovingForeignDomainAndAddingNewDomain() async throws {
+        let newUser = try makeDriveUser(uuid: "new-user")
+        var events: [String] = []
+        var sleepCalls: [UInt64] = []
+        let fake = FakeFileProviderDomainController(
+            initialDomains: [
+                RegisteredFileProviderDomain(
+                    identifier: "old-user",
+                    displayName: "",
+                    isDisconnected: true,
+                    domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("old-user"), displayName: "")
+                )
+            ],
+            onEvent: { events.append($0) }
+        )
+        let manager = FileProviderDomainManager(
+            controller: fake,
+            postRemovalCooldownNanoseconds: 2_000_000_000,
+            uptimeNanoseconds: { 10_000_000_000 },
+            sleep: { ns in
+                sleepCalls.append(ns)
+                events.append("sleep:\(ns)")
+            }
+        )
+
+        await manager.removeForeignDomains(keeping: [newUser.uuid])
+        try await manager.initFileProviderForUser(user: newUser)
+
+        XCTAssertEqual(sleepCalls, [2_000_000_000])
+        XCTAssertEqual(events, ["remove:old-user", "sleep:2000000000", "add:new-user"])
+    }
+
+    func test_initFileProviderForUser_skipsCooldownWhenAlreadyElapsedOrWhenReconnecting() async throws {
+        let user = try makeDriveUser(uuid: "user-uuid-1")
+        var currentTime: UInt64 = 10_000_000_000
+        var sleepCalls: [UInt64] = []
+        let fake = FakeFileProviderDomainController(initialDomains: [
+            RegisteredFileProviderDomain(
+                identifier: "old-user",
+                displayName: "",
+                isDisconnected: false,
+                domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("old-user"), displayName: "")
+            )
+        ])
+        let manager = FileProviderDomainManager(
+            controller: fake,
+            postRemovalCooldownNanoseconds: 2_000_000_000,
+            uptimeNanoseconds: { currentTime },
+            sleep: { sleepCalls.append($0) }
+        )
+
+        await manager.exitDomain(scope: .only(["old-user"]))
+        // Simulate 3 seconds elapsed during normal manual logout -> login
+        currentTime += 3_000_000_000
+        try await manager.initFileProviderForUser(user: user)
+
+        XCTAssertTrue(sleepCalls.isEmpty)
+        XCTAssertEqual(fake.addedIdentifiers, ["user-uuid-1"])
+    }
+
+    func test_retryFileProviderInit_waitsPostRemovalCooldownBeforeReaddingDomain() async throws {
+        let user = try makeDriveUser(uuid: "user-uuid-1")
+        var events: [String] = []
+        let fake = FakeFileProviderDomainController(
+            initialDomains: [
+                RegisteredFileProviderDomain(
+                    identifier: "user-uuid-1",
+                    displayName: "",
+                    isDisconnected: false,
+                    domain: NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier("user-uuid-1"), displayName: "")
+                )
+            ],
+            onEvent: { events.append($0) }
+        )
+        let manager = FileProviderDomainManager(
+            controller: fake,
+            postRemovalCooldownNanoseconds: 1_500_000_000,
+            uptimeNanoseconds: { 5_000_000_000 },
+            sleep: { ns in events.append("sleep:\(ns)") }
+        )
+
+        try await manager.retryFileProviderInit(user: user)
+
+        XCTAssertEqual(events, ["removeAll", "sleep:1500000000", "add:user-uuid-1"])
+    }
+}
+
+// MARK: - Test Double
+
+private final class FakeFileProviderDomainController: FileProviderDomainControlling {
+    struct DisconnectCall {
+        let identifier: String
+        let reason: String
+        let options: NSFileProviderManager.DisconnectionOptions
+    }
+
+    var registeredDomains: [RegisteredFileProviderDomain]
+    var preservedURLToReturn: URL?
+    var onEvent: ((String) -> Void)?
+    var addedIdentifiers: [String] = []
+    var removedIdentifiers: [String] = []
+    var disconnectedCalls: [DisconnectCall] = []
+    var reconnectedIdentifiers: [String] = []
+    var resolvedErrorIdentifiers: [String] = []
+    var signaledIdentifiers: [String] = []
+
+    init(
+        initialDomains: [RegisteredFileProviderDomain],
+        preservedURLToReturn: URL? = nil,
+        onEvent: ((String) -> Void)? = nil
+    ) {
+        self.registeredDomains = initialDomains
+        self.preservedURLToReturn = preservedURLToReturn
+        self.onEvent = onEvent
+    }
+
+    func domains() async throws -> [RegisteredFileProviderDomain] {
+        registeredDomains
+    }
+
+    func add(_ domain: NSFileProviderDomain) async throws {
+        let id = domain.identifier.rawValue
+        onEvent?("add:\(id)")
+        addedIdentifiers.append(id)
+        registeredDomains.append(
+            RegisteredFileProviderDomain(
+                identifier: id,
+                displayName: domain.displayName,
+                isDisconnected: false,
+                domain: domain
+            )
+        )
+    }
+
+    func remove(_ domain: NSFileProviderDomain, mode: NSFileProviderManager.DomainRemovalMode) async throws -> URL? {
+        let id = domain.identifier.rawValue
+        onEvent?("remove:\(id)")
+        removedIdentifiers.append(id)
+        registeredDomains.removeAll { $0.identifier == id }
+        return preservedURLToReturn
+    }
+
+    func remove(_ domain: NSFileProviderDomain) async throws {
+        let id = domain.identifier.rawValue
+        onEvent?("remove:\(id)")
+        removedIdentifiers.append(id)
+        registeredDomains.removeAll { $0.identifier == id }
+    }
+
+    func removeAllDomains() async throws {
+        onEvent?("removeAll")
+        removedIdentifiers.append(contentsOf: registeredDomains.map(\.identifier))
+        registeredDomains.removeAll()
+    }
+
+    func disconnect(_ domain: NSFileProviderDomain, reason: String, options: NSFileProviderManager.DisconnectionOptions) async throws {
+        let id = domain.identifier.rawValue
+        disconnectedCalls.append(DisconnectCall(identifier: id, reason: reason, options: options))
+        if let index = registeredDomains.firstIndex(where: { $0.identifier == id }) {
+            let existing = registeredDomains[index]
+            registeredDomains[index] = RegisteredFileProviderDomain(
+                identifier: existing.identifier,
+                displayName: existing.displayName,
+                isDisconnected: true,
+                domain: existing.domain
+            )
         }
     }
 
+    func reconnect(_ domain: NSFileProviderDomain) async throws {
+        let id = domain.identifier.rawValue
+        reconnectedIdentifiers.append(id)
+        if let index = registeredDomains.firstIndex(where: { $0.identifier == id }) {
+            let existing = registeredDomains[index]
+            registeredDomains[index] = RegisteredFileProviderDomain(
+                identifier: existing.identifier,
+                displayName: existing.displayName,
+                isDisconnected: false,
+                domain: existing.domain
+            )
+        }
+    }
+
+    func signalErrorResolved(_ error: Error, for domain: NSFileProviderDomain) async throws {
+        resolvedErrorIdentifiers.append(domain.identifier.rawValue)
+    }
+
+    func signalWorkingSetEnumerator(for domain: NSFileProviderDomain) async throws {
+        signaledIdentifiers.append(domain.identifier.rawValue)
+    }
+
+    func makeManager(for domain: NSFileProviderDomain) -> NSFileProviderManager? {
+        nil
+    }
 }

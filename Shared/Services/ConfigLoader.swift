@@ -124,6 +124,13 @@ public let NOTIFICATION_UNAUTHORIZED = "com.internxt.drive.unauthorized"
 public let NOTIFICATION_UPDATE_REQUIRED = "com.internxt.drive.updateRequired"
 public let NOTIFICATION_UPDATE_REQUIRED_CLEARED = "com.internxt.drive.updateRequiredCleared"
 public let UPDATE_MANDATORY_KEY = "isUpdateMandatory"
+public let SIGN_OUT_REASON_USER_INFO_KEY = "signOutReason"
+
+public enum SignOutReason: String, Equatable {
+    case userInitiated
+    case sessionExpired
+    case accountSwitch
+}
 
 
 public var isUpdateMandatory: Bool {
@@ -137,6 +144,9 @@ public struct ConfigLoader {
     public static let LEGACY_TOKEN_KEY = "LegacyAuthToken"
     public static let MNEMONIC_TOKEN_KEY = "Mnemonic"
     public static let MAIL_BRIDGE_PASSWORD_KEY = "MailBridgePassword"
+    public static let LAST_SIGN_OUT_REASON_KEY = "LastSignOutReason"
+    public static let LAST_USER_UUID_KEY = "LastUserUUID"
+    public static let SESSION_EXPIRED_KEY = "IsSessionExpired"
 
     static let shared: ConfigLoader = ConfigLoader()
     
@@ -144,8 +154,14 @@ public struct ConfigLoader {
     // We hardcode this value, so no other team can sign with our teamID, this corresponds to our Apps Groups
     static let realmURL: URL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: INTERNXT_GROUP_NAME)!.appendingPathComponent("internxt_desktop.realm")
     private let SUITE_NAME = INTERNXT_GROUP_NAME
-    public init() {
-        
+    private let injectedDefaults: UserDefaults?
+
+    private var sharedDefaults: UserDefaults? {
+        injectedDefaults ?? UserDefaults(suiteName: SUITE_NAME)
+    }
+
+    public init(userDefaults: UserDefaults? = nil) {
+        self.injectedDefaults = userDefaults
     }
     
     static var isDevMode: Bool {
@@ -394,7 +410,7 @@ public struct ConfigLoader {
     
     func saveToUserDefaults(key: String, value: String) -> Bool {
         
-        guard let defaults = UserDefaults(suiteName: SUITE_NAME) else {
+        guard let defaults = sharedDefaults else {
             return false
         }
         
@@ -404,7 +420,7 @@ public struct ConfigLoader {
     
     func removeFromUserDefaults(key: String) -> Bool {
         
-        guard let defaults = UserDefaults(suiteName: SUITE_NAME) else {
+        guard let defaults = sharedDefaults else {
             return false
         }
         
@@ -413,11 +429,46 @@ public struct ConfigLoader {
     }
     
     func getFromUserDefaults(key: String) -> String? {
-        guard let defaults = UserDefaults(suiteName:SUITE_NAME) else {
+        guard let defaults = sharedDefaults else {
             return nil
         }
         
         return defaults.string(forKey: key)
+    }
+
+    public func setLastSignOutReason(_ reason: SignOutReason) {
+        sharedDefaults?.set(reason.rawValue, forKey: ConfigLoader.LAST_SIGN_OUT_REASON_KEY)
+    }
+
+    public func getLastSignOutReason() -> SignOutReason? {
+        guard let rawValue = sharedDefaults?.string(forKey: ConfigLoader.LAST_SIGN_OUT_REASON_KEY) else {
+            return nil
+        }
+        return SignOutReason(rawValue: rawValue)
+    }
+
+    public func clearLastSignOutReason() {
+        sharedDefaults?.removeObject(forKey: ConfigLoader.LAST_SIGN_OUT_REASON_KEY)
+    }
+
+    public func setLastUserUUID(_ uuid: String) {
+        sharedDefaults?.set(uuid, forKey: ConfigLoader.LAST_USER_UUID_KEY)
+    }
+
+    public func getLastUserUUID() -> String? {
+        sharedDefaults?.string(forKey: ConfigLoader.LAST_USER_UUID_KEY)
+    }
+
+    public func clearLastUserUUID() {
+        sharedDefaults?.removeObject(forKey: ConfigLoader.LAST_USER_UUID_KEY)
+    }
+
+    public func setSessionExpired(_ expired: Bool) {
+        sharedDefaults?.set(expired, forKey: ConfigLoader.SESSION_EXPIRED_KEY)
+    }
+
+    public func isSessionExpired() -> Bool {
+        sharedDefaults?.bool(forKey: ConfigLoader.SESSION_EXPIRED_KEY) == true
     }
     
     public func getDeviceName() -> String? {

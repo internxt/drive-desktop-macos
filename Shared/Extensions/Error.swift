@@ -67,7 +67,11 @@ extension Error {
         if let apiClientError = self as? APIClientError, apiClientError.statusCode == 401 {
             DispatchQueue.main.async {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    NotificationCenter.default.post(name: .userDidLogout, object: nil)
+                    NotificationCenter.default.post(
+                        name: .userDidLogout,
+                        object: nil,
+                        userInfo: [SIGN_OUT_REASON_USER_INFO_KEY: SignOutReason.sessionExpired]
+                    )
                 }
             }
         }
