@@ -19,7 +19,22 @@ actor TokenRefreshCoordinator {
     static let shared = TokenRefreshCoordinator()
     private var activeRefreshTask: Task<String, Error>?
 
-    func refreshToken(using driveAPI: DriveAPI, config: ConfigLoader) async throws -> String {
+    func refreshToken(
+        using driveAPI: DriveAPI,
+        config: ConfigLoader,
+        deadlineSeconds: Int = AuthManager.defaultRefreshDeadlineSeconds
+    ) async throws -> String {
+        return try await refreshToken(config: config, deadlineSeconds: deadlineSeconds) { authToken in
+            let response = try await driveAPI.refreshTokens(currentAuthToken: authToken)
+            return response.newToken
+        }
+    }
+
+    func refreshToken(
+        config: ConfigLoader,
+        deadlineSeconds: Int = AuthManager.defaultRefreshDeadlineSeconds,
+        performRefresh: @escaping (String) async throws -> String
+    ) async throws -> String {
         if let existingTask = activeRefreshTask {
             return try await existingTask.value
         }
@@ -29,25 +44,20 @@ actor TokenRefreshCoordinator {
                 throw AuthError.AuthTokenNotInConfig
             }
 
-            if let check = try? AuthManager.checkNeedsRefresh(authToken: authToken), !check.needsRefresh {
+            if let check = try? AuthManager.checkNeedsRefresh(authToken: authToken, deadlineSeconds: deadlineSeconds),
+               !check.needsRefresh {
                 return authToken
             }
 
-            let newTokensResponse = try await driveAPI.refreshTokens(currentAuthToken: authToken)
-            try config.setAuthToken(authToken: newTokensResponse.newToken)
-            return newTokensResponse.newToken
+            let newToken = try await performRefresh(authToken)
+            try config.setAuthToken(authToken: newToken)
+            return newToken
         }
 
         self.activeRefreshTask = task
+        defer { self.activeRefreshTask = nil }
 
-        do {
-            let newToken = try await task.value
-            self.activeRefreshTask = nil
-            return newToken
-        } catch {
-            self.activeRefreshTask = nil
-            throw error
-        }
+        return try await task.value
     }
 }
 
@@ -61,11 +71,17 @@ class AuthManager: ObservableObject {
     public private(set) var lastSignOutReason: SignOutReason? = nil
     public private(set) var lastSignedOutDomainIdentifiers: [String] = []
 
+    public static let defaultRefreshDeadlineSeconds = 14400
     public let config: ConfigLoader
     public let cryptoUtils = CryptoUtils()
-    private let REFRESH_TOKEN_DEADLINE_SECONDS = 14400
-    init(config: ConfigLoader = ConfigLoader()) {
+    private let REFRESH_TOKEN_DEADLINE_SECONDS = AuthManager.defaultRefreshDeadlineSeconds
+    private let tokenRefreshCoordinator: TokenRefreshCoordinator
+    init(
+        config: ConfigLoader = ConfigLoader(),
+        tokenRefreshCoordinator: TokenRefreshCoordinator = .shared
+    ) {
         self.config = config
+        self.tokenRefreshCoordinator = tokenRefreshCoordinator
         self.isLoggedIn = checkIsLoggedIn()
         self.user = config.getUser()
         self.availableWorkspaces = config.getWorkspaces()
@@ -143,7 +159,21 @@ class AuthManager: ObservableObject {
     }
     
     func refreshTokens() async throws {
-        _ = try await TokenRefreshCoordinator.shared.refreshToken(using: APIFactory.DriveNew, config: config)
+        _ = try await tokenRefreshCoordinator.refreshToken(
+            using: APIFactory.DriveNew,
+            config: config,
+            deadlineSeconds: REFRESH_TOKEN_DEADLINE_SECONDS
+        )
+    }
+
+    @discardableResult
+    func ensureFreshTokenIfNeeded() async throws -> Bool {
+        let checkResult = try needRefreshToken()
+        guard checkResult.needsRefresh else {
+            return false
+        }
+        try await refreshTokens()
+        return true
     }
     
     func storeAuthDetails(plainMnemonic: String, authToken: String,privateKey: String) throws {

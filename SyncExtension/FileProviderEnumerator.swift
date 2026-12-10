@@ -19,12 +19,34 @@ class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
     private let user: DriveUser
     private let domain: NSFileProviderDomain
     private let workspace: [AvailableWorkspace]
-    init(user: DriveUser, enumeratedItemIdentifier: NSFileProviderItemIdentifier , domain: NSFileProviderDomain, workspace: [AvailableWorkspace]) {
+    private let authManager: AuthManager
+    init(user: DriveUser, enumeratedItemIdentifier: NSFileProviderItemIdentifier , domain: NSFileProviderDomain, workspace: [AvailableWorkspace], authManager: AuthManager = AuthManager()) {
         self.enumeratedItemIdentifier = enumeratedItemIdentifier
         self.user = user
         self.domain = domain
         self.workspace = workspace
+        self.authManager = authManager
         super.init()
+    }
+
+    private func runWithFreshToken(_ work: @escaping () -> Void) {
+        guard (try? authManager.needRefreshToken().needsRefresh) == true else {
+            work()
+            return
+        }
+
+        Task {
+            do {
+                let refreshed = try await self.authManager.ensureFreshTokenIfNeeded()
+                if refreshed {
+                    self.logger.info("Auth tokens refreshed successfully before enumeration")
+                }
+            } catch {
+                self.logger.error(["Cannot refresh tokens before enumeration, something went wrong", error])
+                error.reportToSentry()
+            }
+            work()
+        }
     }
 
     func invalidate() {
@@ -55,10 +77,15 @@ class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         
         let suggestedPageSize: Int = observer.suggestedPageSize ?? 50
         let isPersonalDrive = domain.identifier.rawValue ==  user.uuid
-        
-        return isPersonalDrive ? EnumerateFolderItemsUseCase(user:self.user,enumeratedItemIdentifier: self.enumeratedItemIdentifier, for: observer, from: page).run(limit: suggestedPageSize > 50 ? 50 :suggestedPageSize) :
-        EnumerateFolderItemsWorkspaceUseCase(user:self.user,enumeratedItemIdentifier: self.enumeratedItemIdentifier, for: observer, from: page, workspace: workspace).run(limit: suggestedPageSize > 50 ? 50 :suggestedPageSize)
-        
+        let limit = suggestedPageSize > 50 ? 50 : suggestedPageSize
+
+        runWithFreshToken {
+            if isPersonalDrive {
+                EnumerateFolderItemsUseCase(user: self.user, enumeratedItemIdentifier: self.enumeratedItemIdentifier, for: observer, from: page).run(limit: limit)
+            } else {
+                EnumerateFolderItemsWorkspaceUseCase(user: self.user, enumeratedItemIdentifier: self.enumeratedItemIdentifier, for: observer, from: page, workspace: self.workspace).run(limit: limit)
+            }
+        }
     }
     
     
@@ -72,10 +99,14 @@ class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         }
 
         let isPersonalDrive = domain.identifier.rawValue ==  user.uuid
-        
-        return isPersonalDrive ? GetRemoteChangesUseCase(observer: observer, anchor: anchor,user: user).run() :
-        GetRemoteChangesUseCaseWorkspace(observer: observer, anchor: anchor,workspace: workspace).run()
- 
+
+        runWithFreshToken {
+            if isPersonalDrive {
+                GetRemoteChangesUseCase(observer: observer, anchor: anchor, user: self.user).run()
+            } else {
+                GetRemoteChangesUseCaseWorkspace(observer: observer, anchor: anchor, workspace: self.workspace).run()
+            }
+        }
     }
     
     func currentSyncAnchor(completionHandler: @escaping (NSFileProviderSyncAnchor?) -> Void) {

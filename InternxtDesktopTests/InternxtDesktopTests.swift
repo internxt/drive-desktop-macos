@@ -438,6 +438,124 @@ final class InternxtDesktopTests: XCTestCase {
 
         XCTAssertEqual(events, ["removeAll", "sleep:1500000000", "add:user-uuid-1"])
     }
+
+    // MARK: - TokenRefreshCoordinator Tests
+
+    private func makeJWT(iatOffsetSeconds: Int, expOffsetSeconds: Int) -> String {
+        let now = Int(Date().timeIntervalSince1970)
+        let header = #"{"alg":"HS256","typ":"JWT"}"#
+        let payload = #"{"iat":\#(now + iatOffsetSeconds),"exp":\#(now + expOffsetSeconds)}"#
+        func base64URL(_ string: String) -> String {
+            Data(string.utf8)
+                .base64EncodedString()
+                .replacingOccurrences(of: "+", with: "-")
+                .replacingOccurrences(of: "/", with: "_")
+                .replacingOccurrences(of: "=", with: "")
+        }
+        return "\(base64URL(header)).\(base64URL(payload)).sig"
+    }
+
+    func test_tokenRefreshCoordinator_skipsNetworkWhenTokenIsFresh() async throws {
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let freshToken = makeJWT(iatOffsetSeconds: -60, expOffsetSeconds: 7 * 86400)
+        try config.setAuthToken(authToken: freshToken)
+
+        let coordinator = TokenRefreshCoordinator()
+        let counter = AsyncCallCounter()
+
+        let returned = try await coordinator.refreshToken(config: config) { _ in
+            await counter.increment()
+            return self.makeJWT(iatOffsetSeconds: 0, expOffsetSeconds: 7 * 86400)
+        }
+
+        let callCount = await counter.value
+        XCTAssertEqual(returned, freshToken)
+        XCTAssertEqual(callCount, 0)
+    }
+
+    func test_tokenRefreshCoordinator_coalescesConcurrentInProcessRefreshes() async throws {
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let staleToken = makeJWT(iatOffsetSeconds: -20_000, expOffsetSeconds: 6 * 86400)
+        let rotatedToken = makeJWT(iatOffsetSeconds: 0, expOffsetSeconds: 7 * 86400)
+        try config.setAuthToken(authToken: staleToken)
+
+        let coordinator = TokenRefreshCoordinator()
+        let counter = AsyncCallCounter()
+
+        let results = try await withThrowingTaskGroup(of: String.self) { group in
+            for _ in 0..<5 {
+                group.addTask {
+                    try await coordinator.refreshToken(config: config) { currentToken in
+                        XCTAssertEqual(currentToken, staleToken)
+                        await counter.increment()
+                        try await Task.sleep(nanoseconds: 50_000_000)
+                        return rotatedToken
+                    }
+                }
+            }
+
+            var tokens: [String] = []
+            for try await token in group {
+                tokens.append(token)
+            }
+            return tokens
+        }
+
+        let callCount = await counter.value
+        XCTAssertEqual(callCount, 1)
+        XCTAssertEqual(results.count, 5)
+        XCTAssertTrue(results.allSatisfy { $0 == rotatedToken })
+        XCTAssertEqual(config.getAuthToken(), rotatedToken)
+    }
+
+    func test_tokenRefreshCoordinator_clearsActiveTaskAfterFailureSoSubsequentCallRetries() async throws {
+        struct TransientError: Error {}
+
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let staleToken = makeJWT(iatOffsetSeconds: -20_000, expOffsetSeconds: 6 * 86400)
+        let rotatedToken = makeJWT(iatOffsetSeconds: 0, expOffsetSeconds: 7 * 86400)
+        try config.setAuthToken(authToken: staleToken)
+
+        let coordinator = TokenRefreshCoordinator()
+        let counter = AsyncCallCounter()
+
+        do {
+            _ = try await coordinator.refreshToken(config: config) { _ in
+                await counter.increment()
+                throw TransientError()
+            }
+            XCTFail("Expected initial refresh to throw")
+        } catch is TransientError {
+            // Expected
+        }
+
+        let recovered = try await coordinator.refreshToken(config: config) { _ in
+            await counter.increment()
+            return rotatedToken
+        }
+
+        let callCount = await counter.value
+        XCTAssertEqual(callCount, 2)
+        XCTAssertEqual(recovered, rotatedToken)
+        XCTAssertEqual(config.getAuthToken(), rotatedToken)
+    }
+
+    func test_ensureFreshTokenIfNeeded_returnsFalseWithoutRefreshingWhenTokenIsFresh() async throws {
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let freshToken = makeJWT(iatOffsetSeconds: -60, expOffsetSeconds: 7 * 86400)
+        try config.setAuthToken(authToken: freshToken)
+
+        let authManager = AuthManager(config: config, tokenRefreshCoordinator: TokenRefreshCoordinator())
+
+        let didRefresh = try await authManager.ensureFreshTokenIfNeeded()
+        XCTAssertFalse(didRefresh)
+        XCTAssertEqual(config.getAuthToken(), freshToken)
+    }
+}
+
+private actor AsyncCallCounter {
+    private(set) var value = 0
+    func increment() { value += 1 }
 }
 
 // MARK: - Test Double
