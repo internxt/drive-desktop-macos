@@ -26,17 +26,26 @@ struct CreateFolderWorkspaceUseCase {
     
     func run() -> Progress {
         Task {
-        
-            let workspaceId = workspace[0].workspaceUser.workspaceId
-            let rootFolderUuid = workspace[0].workspaceUser.rootFolderId
+            guard let activeWorkspace = workspace.first else {
+                self.logger.error("Workspace array is empty, cannot proceed with item access.")
+                completionHandler(
+                    nil,
+                    [],
+                    false,
+                    NSError(
+                        domain: NSFileProviderErrorDomain,
+                        code: NSFileProviderError.cannotSynchronize.rawValue,
+                        userInfo: [NSLocalizedDescriptionKey: "Workspace is not configured"]
+                    )
+                )
+                return
+            }
+
+            let workspaceId = activeWorkspace.workspaceUser.workspaceId
+            let rootFolderUuid = activeWorkspace.workspaceUser.rootFolderId
             let parentFolderUuid = itemTemplate.parentItemIdentifier == .rootContainer  ? rootFolderUuid : itemTemplate.parentItemIdentifier.rawValue
             
             do {
-                guard !workspace.isEmpty else {
-                    self.logger.error("Workspace array is empty, cannot proceed with item access.")
-                    return
-                }
-                
                 let filename = itemTemplate.filename as NSString
                 self.logger.info("✅ Parent Folder id to create: \(parentFolderUuid)")
 
@@ -61,10 +70,12 @@ struct CreateFolderWorkspaceUseCase {
 
                         
                         if let folder = folderResult.existentFolders.first(where: {
-                            $0.plainName == itemTemplate.filename && DriveItemStatus(rawValue: $0.status) == .exists
+                            $0.plainName == itemTemplate.filename &&
+                            DriveItemStatus(rawValue: $0.status) == .exists &&
+                            !$0.uuid.isEmpty
                         }) {
                             completionHandler(FileProviderItem(
-                                identifier: NSFileProviderItemIdentifier(rawValue: String(folder.uuid)),
+                                identifier: NSFileProviderItemIdentifier(rawValue: folder.uuid),
                                 filename: folder.plainName ?? itemTemplate.filename,
                                 parentId: itemTemplate.parentItemIdentifier,
                                 createdAt: Time.dateFromISOString(folder.createdAt) ?? Date(),
@@ -72,6 +83,34 @@ struct CreateFolderWorkspaceUseCase {
                                 itemExtension: nil,
                                 itemType: .folder
                             ), [], false, nil)
+                        } else if let collidingFolder = folderResult.existentFolders.first(where: {
+                            $0.plainName?.caseInsensitiveCompare(itemTemplate.filename) == .orderedSame &&
+                            DriveItemStatus(rawValue: $0.status) == .exists &&
+                            !$0.uuid.isEmpty
+                        }) {
+                            let existingItem = FileProviderItem(
+                                identifier: NSFileProviderItemIdentifier(rawValue: collidingFolder.uuid),
+                                filename: collidingFolder.plainName ?? itemTemplate.filename,
+                                parentId: itemTemplate.parentItemIdentifier,
+                                createdAt: Time.dateFromISOString(collidingFolder.createdAt) ?? Date(),
+                                updatedAt: Time.dateFromISOString(collidingFolder.updatedAt) ?? Date(),
+                                itemExtension: nil,
+                                itemType: .folder
+                            )
+                            self.logger.warning("⚠️ Workspace folder 409 case-insensitive collision for '\(itemTemplate.filename)' with existing '\(existingItem.filename)'")
+                            completionHandler(nil, [], false, NSError.fileProviderErrorForCollision(with: existingItem))
+                        } else {
+                            self.logger.error("❌ Workspace folder 409 conflict for '\(itemTemplate.filename)' but no active matching folder was found (existentFolders: \(folderResult.existentFolders.count))")
+                            completionHandler(
+                                nil,
+                                [],
+                                false,
+                                NSError(
+                                    domain: NSFileProviderErrorDomain,
+                                    code: NSFileProviderError.cannotSynchronize.rawValue,
+                                    userInfo: [NSLocalizedDescriptionKey: "Folder already exists on server but could not be resolved"]
+                                )
+                            )
                         }
                         
                     } catch {
