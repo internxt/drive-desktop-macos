@@ -23,15 +23,26 @@ struct DeleteFileUseCase {
         self.completionHandler = completionHandler
     }
     
-    public func run( ) -> Progress {
+    public func run() -> Progress {
         Task {
             do {
-                self.logger.info("Deleting file with id \(identifier.rawValue)")
-                let _ = try await DriveFileService.shared.trashFile(uuid: identifier.rawValue)
-                self.logger.info("✅ File with id \(identifier.rawValue) deleted correctly")
+                let rawId = identifier.rawValue
+                if let folderId = Int(rawId) {
+                    self.logger.info("Deleting folder with id \(rawId)")
+                    let trashed = try await trashAPI.trashFolders(itemsToTrash: [FolderToTrash(id: folderId)])
+                    guard trashed else {
+                        throw TrashFolderUseCaseError.RequestNotSuccessful
+                    }
+                    DeletedFolderCache.shared.markFolderAsDeleted(rawId)
+                    self.logger.info("✅ Folder with id \(rawId) deleted correctly")
+                } else {
+                    self.logger.info("Deleting file with id \(rawId)")
+                    let _ = try await DriveFileService.shared.trashFile(uuid: rawId)
+                    self.logger.info("✅ File with id \(rawId) deleted correctly")
+                }
                 completionHandler(nil)
             } catch {
-                self.logger.error("❌ Failed to delete file: \(error.getErrorDescription())")
+                self.logger.error("❌ Failed to delete item \(identifier.rawValue): \(error.getErrorDescription())")
                 completionHandler(NSError(domain: NSFileProviderErrorDomain, code: NSFileProviderError.serverUnreachable.rawValue))
             }
         }
