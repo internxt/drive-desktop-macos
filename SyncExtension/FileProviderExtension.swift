@@ -797,7 +797,7 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
     }
     
     func enumerator(for containerItemIdentifier: NSFileProviderItemIdentifier, request: NSFileProviderRequest) throws -> NSFileProviderEnumerator {
-        return FileProviderEnumerator(user:user,enumeratedItemIdentifier: containerItemIdentifier, domain: domain, workspace: workspace)
+        return FileProviderEnumerator(user: user, enumeratedItemIdentifier: containerItemIdentifier, domain: domain, workspace: workspace, authManager: authManager)
     }
     
     func performAction(identifier actionIdentifier: NSFileProviderExtensionActionIdentifier, onItemsWithIdentifiers itemIdentifiers: [NSFileProviderItemIdentifier], completionHandler: @escaping (Error?) -> Void) -> Progress {
