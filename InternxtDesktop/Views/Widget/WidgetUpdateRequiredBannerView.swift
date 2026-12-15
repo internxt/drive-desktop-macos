@@ -112,6 +112,50 @@ public struct WidgetDeprecatedBannerView: View {
     }
 }
 
+struct WidgetVPNDisconnectedBannerView: View {
+    var onOpenVPN: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 16))
+                .foregroundColor(.Orange)
+
+            VStack(alignment: .leading, spacing: 1) {
+                AppText("WIDGET_VPN_DISCONNECTED_TITLE")
+                    .font(.XSSemibold)
+                    .foregroundColor(.DefaultTextStrong)
+
+                AppText("WIDGET_VPN_DISCONNECTED_BODY")
+                    .font(.XSRegular)
+                    .foregroundColor(.Gray60)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+
+            AppButton(
+                title: "WIDGET_VPN_DISCONNECTED_OPEN",
+                onClick: onOpenVPN,
+                type: .secondary,
+                size: .SM
+            )
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.Gray1))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.Orange.opacity(0.4), lineWidth: 1))
+        .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: 4)
+        .accessibilityIdentifier("vpnDisconnectedBanner")
+    }
+}
+
 #Preview {
     WidgetUpdateRequiredBannerView()
+}
+
+#Preview("VPN disconnected") {
+    WidgetVPNDisconnectedBannerView(onOpenVPN: {})
+        .padding(12)
+        .frame(width: 330)
 }

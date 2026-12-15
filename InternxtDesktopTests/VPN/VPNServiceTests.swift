@@ -7,12 +7,14 @@
 
 import Combine
 import InternxtSwiftCore
+import NetworkExtension
 import XCTest
 @testable import Internxt
 
 @MainActor
 final class VPNServiceTests: XCTestCase {
     private let connectedAt = Date(timeIntervalSince1970: 1_800_000_000)
+    private let extensionKilled = NSError(domain: NEVPNConnectionErrorDomain, code: NEVPNConnectionError.pluginFailed.rawValue)
     private var tunnel: FakeVPNTunnel!
     private var token: String?
     private var configuration: VPNConfiguration!
@@ -800,6 +802,172 @@ final class VPNServiceTests: XCTestCase {
         XCTAssertEqual(tunnel.stopCount, 0)
     }
 
+    func test_tunnelStoppingWithAnError_whileConnected_explainsTheDropAndWarns() async {
+        let service = await connectedService()
+        tunnel.disconnectError = extensionKilled
+
+        tunnel.systemStops()
+
+        await waitUntil { service.viewState == .failed(.connectionLost) }
+        XCTAssertEqual(service.dropWarning, .unseen)
+        XCTAssertEqual(tunnel.stopCount, 0)
+    }
+
+    func test_turningTheVPNOffFromTheSystem_whileConnected_showsDisconnectedWithoutWarning() async {
+        let service = await connectedService()
+        tunnel.disconnectError = nil
+
+        tunnel.systemStops()
+        await waitUntil { self.tunnel.disconnectErrorRequests == 1 }
+        try? await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(service.viewState, .disconnected)
+        XCTAssertEqual(service.dropWarning, .none)
+    }
+
+    func test_tunnelStoppedBecauseTheMacSleptTooLong_showsDisconnectedWithoutWarning() async {
+        let service = await connectedService()
+        tunnel.disconnectError = NSError(domain: NEVPNConnectionErrorDomain, code: NEVPNConnectionError.overslept.rawValue)
+
+        tunnel.systemStops()
+        await waitUntil { self.tunnel.disconnectErrorRequests == 1 }
+        try? await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(service.viewState, .disconnected)
+        XCTAssertEqual(service.dropWarning, .none)
+    }
+
+    func test_connectingAgain_beforeTheSystemExplainsTheDrop_ignoresTheLateExplanation() async {
+        let service = await connectedService()
+        tunnel.disconnectError = extensionKilled
+        tunnel.holdsDisconnectError = true
+        tunnel.systemStops()
+        await waitUntil { self.tunnel.disconnectErrorRequests == 1 }
+
+        service.connect()
+        await waitUntil { self.tunnel.startedSessions.count == 2 }
+        tunnel.answerDisconnectError()
+        try? await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(service.viewState, .connecting(.france))
+        XCTAssertEqual(service.dropWarning, .none)
+    }
+
+    func test_extensionReportingAFailure_whileConnected_warnsAboutTheDrop() async {
+        let service = await connectedService()
+
+        tunnel.onFailure?(.proxyUnreachable)
+        tunnel.systemStops()
+
+        XCTAssertEqual(service.viewState, .failed(.proxyUnreachable))
+        XCTAssertEqual(service.dropWarning, .unseen)
+    }
+
+    func test_losingTheConnectedRegion_warnsAboutTheDrop() async {
+        vpnEntitlement.value = true
+        zones = .success([.france, .germany])
+        let service = makeService()
+        await startAndWaitUntilReady(service)
+        service.select(VPNRegion(location: .germany, isAvailable: true))
+        service.connect()
+        await waitUntil { self.tunnel.startedSessions.count == 1 }
+        tunnel.systemConnects()
+
+        vpnEntitlement.value = false
+        await waitUntil { self.tunnel.stopCount == 1 }
+        tunnel.systemStops()
+
+        XCTAssertEqual(service.viewState, .failed(.zoneNotPermitted))
+        XCTAssertEqual(service.dropWarning, .unseen)
+    }
+
+    func test_tunnelStoppingBeforeConnecting_failsWithoutWarning() async {
+        tunnel.disconnectError = extensionKilled
+        let service = makeService()
+        service.connect()
+        await waitUntil { self.tunnel.startedSessions.count == 1 }
+
+        tunnel.systemReports(.connecting)
+        tunnel.systemReports(.disconnected)
+        try? await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(service.viewState, .failed(.proxyUnreachable))
+        XCTAssertEqual(service.dropWarning, .none)
+    }
+
+    func test_connectThatNeverConnects_failsWithoutWarning() async {
+        let service = makeService(connectTimeout: .milliseconds(50))
+        service.connect()
+        await waitUntil { self.tunnel.startedSessions.count == 1 }
+        tunnel.systemReports(.connecting)
+
+        await waitUntil { self.tunnel.stopCount == 1 }
+        tunnel.systemStops()
+
+        XCTAssertEqual(service.viewState, .failed(.proxyUnreachable))
+        XCTAssertEqual(service.dropWarning, .none)
+    }
+
+    func test_disconnect_whileConnected_doesNotWarn() async {
+        let service = await connectedService()
+        tunnel.disconnectError = extensionKilled
+
+        service.disconnect()
+        tunnel.systemStops()
+        try? await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(service.viewState, .disconnected)
+        XCTAssertEqual(service.dropWarning, .none)
+    }
+
+    func test_networkLostAndBack_whileConnected_doesNotWarn() async {
+        let service = await connectedService()
+
+        tunnel.systemReports(.reconnecting)
+        tunnel.systemReports(.connected)
+
+        XCTAssertEqual(service.dropWarning, .none)
+    }
+
+    func test_openingTheWidget_afterADrop_marksTheWarningAsSeenAndKeepsTheExplanation() async {
+        let service = await droppedService()
+
+        service.markDropSeen()
+
+        XCTAssertEqual(service.dropWarning, .seen)
+        XCTAssertEqual(service.viewState, .failed(.connectionLost))
+    }
+
+    func test_openingTheVPNTab_afterADrop_clearsTheWarningAndKeepsTheExplanation() async {
+        let service = await droppedService()
+        service.markDropSeen()
+
+        service.acknowledgeDrop()
+
+        XCTAssertEqual(service.dropWarning, .none)
+        XCTAssertEqual(service.viewState, .failed(.connectionLost))
+    }
+
+    func test_retry_afterADrop_clearsTheWarningAndConnectsAgain() async {
+        let service = await droppedService()
+
+        service.retry()
+
+        XCTAssertEqual(service.dropWarning, .none)
+        await waitUntil { self.tunnel.startedSessions.count == 2 }
+        tunnel.systemConnects()
+        XCTAssertEqual(service.viewState, .connected(.france, since: connectedAt, publicAddress: .loading))
+    }
+
+    func test_logout_afterADrop_clearsTheWarningAndTheExplanation() async {
+        let service = await droppedService()
+
+        service.reset()
+
+        XCTAssertEqual(service.dropWarning, .none)
+        XCTAssertEqual(service.viewState, .disconnected)
+    }
+
     private func makeService(
         connectTimeout: Duration = .seconds(5),
         regions: [VPNRegion] = VPNZone.allCases.map { VPNRegion(location: $0, isAvailable: $0 == .france) }
@@ -848,6 +1016,14 @@ final class VPNServiceTests: XCTestCase {
         return service
     }
 
+    private func droppedService() async -> VPNService {
+        let service = await connectedService()
+        tunnel.disconnectError = extensionKilled
+        tunnel.systemStops()
+        await waitUntil { service.viewState == .failed(.connectionLost) }
+        return service
+    }
+
     private func waitUntil(
         _ condition: @MainActor () -> Bool,
         file: StaticString = #filePath,
@@ -875,6 +1051,9 @@ private final class FakeVPNTunnel: VPNTunnel {
     var holdsPreparation = false
     var prepareError: Error?
     var startError: Error?
+    var disconnectError: Error?
+    var holdsDisconnectError = false
+    private(set) var disconnectErrorRequests = 0
     private(set) var preparedSessions: [VPNSession] = []
     private(set) var startedSessions: [VPNSession] = []
     private(set) var updatedSessions: [VPNSession] = []
@@ -882,6 +1061,7 @@ private final class FakeVPNTunnel: VPNTunnel {
 
     private var pendingApproval: CheckedContinuation<Void, Error>?
     private var heldPreparation: CheckedContinuation<Void, Error>?
+    private var heldDisconnectError: CheckedContinuation<Void, Never>?
 
     func load() async {
         systemReports(savedStatus)
@@ -935,6 +1115,19 @@ private final class FakeVPNTunnel: VPNTunnel {
         stopCount += 1
         pendingApproval?.resume(throwing: CancellationError())
         pendingApproval = nil
+    }
+
+    func lastDisconnectError() async -> Error? {
+        disconnectErrorRequests += 1
+        if holdsDisconnectError {
+            await withCheckedContinuation { heldDisconnectError = $0 }
+        }
+        return disconnectError
+    }
+
+    func answerDisconnectError() {
+        heldDisconnectError?.resume()
+        heldDisconnectError = nil
     }
 
     func systemReports(_ status: VPNTunnelStatus) {

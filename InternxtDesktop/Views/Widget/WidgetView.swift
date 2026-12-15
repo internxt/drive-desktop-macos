@@ -18,6 +18,7 @@ struct WidgetView: View {
     @EnvironmentObject var domainManager: FileProviderDomainManager
     @EnvironmentObject var antivirusManager: AntivirusManager
     @EnvironmentObject var issuesManager: IssuesManager
+    @EnvironmentObject var vpnService: VPNService
     @ObservedObject private var updateEnforcementManager = UpdateEnforcementManager.shared
     
     @State private var showBackupBanner = false
@@ -61,6 +62,12 @@ struct WidgetView: View {
             return self.openFileProviderRoot()
         }
     }
+    private func openVPN() {
+        vpnService.acknowledgeDrop()
+        settingsManager.focusedTab = .VPN
+        NSApp.sendAction(#selector(AppDelegate.openSettingsWindow), to: nil, from: nil)
+    }
+
     var body: some View {
         AppSettingsManagerView {
             VStack(alignment: .leading, spacing: 0) {
@@ -114,7 +121,16 @@ struct WidgetView: View {
                         } else {
                             WidgetContentView(activityEntries: $activityManager.activityEntries).environmentObject(backupsService)
                         }
-                    }.frame(maxWidth: .infinity,maxHeight: .infinity)
+                    }
+                    .frame(maxWidth: .infinity,maxHeight: .infinity)
+                    .overlay(alignment: .bottom) {
+                        if vpnService.dropWarning != .none {
+                            WidgetVPNDisconnectedBannerView(onOpenVPN: openVPN)
+                                .padding(12)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+                    }
+                    .animation(.easeInOut(duration: 0.2), value: vpnService.dropWarning == .none)
                     WidgetFooterView(isSyncing: $activityManager.isSyncing)
                 } else {
                     Spacer()
@@ -143,5 +159,6 @@ struct WidgetView_Previews: PreviewProvider {
             .environmentObject(UsageManager())
             .environmentObject(ActivityManager())
             .environmentObject(BackupsService())
+            .environmentObject(VPNService())
     }
 }

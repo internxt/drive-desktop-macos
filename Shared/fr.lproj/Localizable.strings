@@ -397,6 +397,9 @@
 "UPDATE_REQUIRED_BUTTON" = "Mettre à jour maintenant";
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Mise à jour requise";
 "WIDGET_UPDATE_REQUIRED_BODY" = "La synchronisation est suspendue. Veuillez mettre à jour Internxt pour reprendre les opérations normales.";
+"WIDGET_VPN_DISCONNECTED_TITLE" = "VPN déconnecté";
+"WIDGET_VPN_DISCONNECTED_BODY" = "Votre connexion n'est plus protégée.";
+"WIDGET_VPN_DISCONNECTED_OPEN" = "Ouvrir le VPN";
 "WIDGET_DEPRECATED_TITLE" = "Mise à jour recommandée";
 "WIDGET_DEPRECATED_BODY_%@" = "Cette version d'Internxt Drive cessera de fonctionner le %@. Veuillez la mettre à jour pour éviter toute interruption.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "Cette version d'Internxt Drive est obsolète. Veuillez la mettre à jour pour éviter toute interruption.";
@@ -443,5 +446,7 @@
 "VPN_ERROR_ZONE_NOT_PERMITTED_DESCRIPTION" = "Choisissez un autre emplacement ou améliorez votre forfait pour l'utiliser.";
 "VPN_ERROR_PROXY_UNREACHABLE_TITLE" = "Impossible de joindre le serveur VPN";
 "VPN_ERROR_PROXY_UNREACHABLE_DESCRIPTION" = "Vérifiez votre connexion Internet et réessayez dans quelques minutes.";
+"VPN_ERROR_CONNECTION_LOST_TITLE" = "Le VPN s'est déconnecté de manière inattendue";
+"VPN_ERROR_CONNECTION_LOST_DESCRIPTION" = "Votre connexion n'est plus protégée. Essayez de vous reconnecter.";
 "VPN_ERROR_UNKNOWN_TITLE" = "Le VPN a cessé de fonctionner";
 "VPN_ERROR_UNKNOWN_DESCRIPTION" = "Une erreur s'est produite. Réessayez et contactez le support si le problème persiste.";
