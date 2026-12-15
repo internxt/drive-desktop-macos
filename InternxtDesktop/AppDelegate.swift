@@ -672,7 +672,6 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 .environmentObject(self.domainManager)
                 .environmentObject(self.antivirusManager)
                 .environmentObject(self.issuesManager)
-                .environmentObject(self.vpnService)
         )
     }
     

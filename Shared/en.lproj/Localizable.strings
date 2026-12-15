@@ -399,9 +399,6 @@
 "UPDATE_REQUIRED_BUTTON" = "Update now";
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Update Required";
 "WIDGET_UPDATE_REQUIRED_BODY" = "Synchronization is paused. Please update Internxt to resume normal operations.";
-"WIDGET_VPN_DISCONNECTED_TITLE" = "VPN disconnected";
-"WIDGET_VPN_DISCONNECTED_BODY" = "Your connection is no longer protected.";
-"WIDGET_VPN_DISCONNECTED_OPEN" = "Open VPN";
 "WIDGET_DEPRECATED_TITLE" = "Update Recommended";
 "WIDGET_DEPRECATED_BODY_%@" = "This version of Internxt Drive will stop working on %@. Please update to avoid interruptions.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "This version of Internxt Drive is deprecated. Please update to avoid interruptions.";

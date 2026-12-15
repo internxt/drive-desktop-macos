@@ -397,9 +397,6 @@
 "UPDATE_REQUIRED_BUTTON" = "Mettre à jour maintenant";
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Mise à jour requise";
 "WIDGET_UPDATE_REQUIRED_BODY" = "La synchronisation est suspendue. Veuillez mettre à jour Internxt pour reprendre les opérations normales.";
-"WIDGET_VPN_DISCONNECTED_TITLE" = "VPN déconnecté";
-"WIDGET_VPN_DISCONNECTED_BODY" = "Votre connexion n'est plus protégée.";
-"WIDGET_VPN_DISCONNECTED_OPEN" = "Ouvrir le VPN";
 "WIDGET_DEPRECATED_TITLE" = "Mise à jour recommandée";
 "WIDGET_DEPRECATED_BODY_%@" = "Cette version d'Internxt Drive cessera de fonctionner le %@. Veuillez la mettre à jour pour éviter toute interruption.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "Cette version d'Internxt Drive est obsolète. Veuillez la mettre à jour pour éviter toute interruption.";
