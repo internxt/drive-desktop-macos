@@ -434,6 +434,7 @@
 		5EF05514FFCF00C54F6CFAD4 /* VPNExtensionXPCProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3FE2750394CFC4CB858F319 /* VPNExtensionXPCProtocol.swift */; };
 		259351F00C3E296E56C07718 /* AppLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60D917DC57D78C0F0C38CC1B /* AppLink.swift */; };
 		25B98721725B95F29AAC7F57 /* VPNTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 216A8E8788620BAFDFAC476C /* VPNTunnel.swift */; };
+		7A41C2E90B5D4F1386E2A3C4 /* VPNMenuBarIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E93D0B47C2A4E8B91F6D2A7 /* VPNMenuBarIndicator.swift */; };
 		3432AC5592BF0F20D6A21E47 /* VPNServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62A9DC49817EF40CE5C95600 /* VPNServiceTests.swift */; };
 		C6C01BA29F1A7BCC99766BDF /* PublicAddressAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1215EEEDB788BA6E194D0332 /* PublicAddressAPITests.swift */; };
 /* End PBXBuildFile section */
@@ -892,6 +893,7 @@
 		B3FE2750394CFC4CB858F319 /* VPNExtensionXPCProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNExtensionXPCProtocol.swift; sourceTree = "<group>"; };
 		60D917DC57D78C0F0C38CC1B /* AppLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLink.swift; sourceTree = "<group>"; };
 		216A8E8788620BAFDFAC476C /* VPNTunnel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNTunnel.swift; sourceTree = "<group>"; };
+		5E93D0B47C2A4E8B91F6D2A7 /* VPNMenuBarIndicator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPNMenuBarIndicator.swift; sourceTree = "<group>"; };
 		62A9DC49817EF40CE5C95600 /* VPNServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPN/VPNServiceTests.swift; sourceTree = "<group>"; };
 		1215EEEDB788BA6E194D0332 /* PublicAddressAPITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VPN/PublicAddressAPITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -1092,6 +1094,7 @@
 			isa = PBXGroup;
 			children = (
 				216A8E8788620BAFDFAC476C /* VPNTunnel.swift */,
+				5E93D0B47C2A4E8B91F6D2A7 /* VPNMenuBarIndicator.swift */,
 				F2B73207643DFEA1A0CFDA54 /* VPNService.swift */,
 				B4F3B221F80A477F73D24FE2 /* PublicAddressAPI.swift */,
 			);
@@ -2352,6 +2355,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				25B98721725B95F29AAC7F57 /* VPNTunnel.swift in Sources */,
+				7A41C2E90B5D4F1386E2A3C4 /* VPNMenuBarIndicator.swift in Sources */,
 				8E78D94C83AB338FE5F96B9B /* VPNExtensionXPCProtocol.swift in Sources */,
 				AAA6F6492E5FEDB6000082ED /* Cleaner.swift in Sources */,
 				E1D0D4172AF55C1500CF1F7F /* AnalyticsEvents.swift in Sources */,

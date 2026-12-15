@@ -403,6 +403,8 @@
 "WIDGET_VPN_DISCONNECTED_TITLE" = "VPN desconectada";
 "WIDGET_VPN_DISCONNECTED_BODY" = "Tu conexión ya no está protegida.";
 "WIDGET_VPN_DISCONNECTED_OPEN" = "Abrir VPN";
+"MENU_BAR_VPN_CONNECTED" = "VPN de Internxt conectada";
+"MENU_BAR_VPN_DISCONNECTED" = "VPN de Internxt desconectada";
 "WIDGET_DEPRECATED_TITLE" = "Actualización recomendada";
 "WIDGET_DEPRECATED_BODY_%@" = "Esta versión de Internxt Drive dejará de funcionar el %@. Actualiza para evitar interrupciones.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "Esta versión de Internxt Drive quedará obsoleta pronto. Actualiza para evitar interrupciones.";
