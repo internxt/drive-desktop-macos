@@ -399,9 +399,6 @@
 "UPDATE_REQUIRED_BUTTON" = "Update now";
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Update Required";
 "WIDGET_UPDATE_REQUIRED_BODY" = "Synchronization is paused. Please update Internxt to resume normal operations.";
-"WIDGET_VPN_DISCONNECTED_TITLE" = "VPN disconnected";
-"WIDGET_VPN_DISCONNECTED_BODY" = "Your connection is no longer protected.";
-"WIDGET_VPN_DISCONNECTED_OPEN" = "Open VPN";
 "MENU_BAR_VPN_CONNECTED" = "Internxt VPN connected";
 "MENU_BAR_VPN_DISCONNECTED" = "Internxt VPN disconnected";
 "WIDGET_DEPRECATED_TITLE" = "Update Recommended";
