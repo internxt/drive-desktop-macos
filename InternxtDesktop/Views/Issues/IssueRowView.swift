@@ -78,3 +78,46 @@ struct IssueRowView: View {
         }
     }
 }
+
+struct VPNIssueRowView: View {
+    let onOpenVPN: () -> Void
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 22))
+                    .foregroundColor(.Orange)
+                    .frame(width: 32)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    AppText("VPN_ERROR_CONNECTION_LOST_TITLE")
+                        .font(.SMMedium)
+                        .foregroundColor(.Gray100)
+                        .lineLimit(1)
+
+                    AppText("VPN_ERROR_CONNECTION_LOST_DESCRIPTION")
+                        .font(.XSRegular)
+                        .foregroundColor(.Gray50)
+                        .lineLimit(2)
+                }
+
+                Spacer()
+
+                AppButton(title: "ISSUES_VPN_OPEN", onClick: onOpenVPN, type: .secondary, size: .SM)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 56)
+
+            Divider()
+                .foregroundColor(.Gray10)
+                .frame(height: 1)
+        }
+        .accessibilityIdentifier("vpnIssueRow")
+    }
+}
+
+#Preview("VPN issue") {
+    VPNIssueRowView(onOpenVPN: {})
+        .frame(width: 540)
+}

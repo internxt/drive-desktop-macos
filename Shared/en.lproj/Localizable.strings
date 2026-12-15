@@ -33,13 +33,16 @@
 // Issues window — tabs
 "ISSUES_TAB_SYNC"    = "Sync";
 "ISSUES_TAB_BACKUPS" = "Backups";
+"ISSUES_TAB_VPN"     = "VPN";
 
 // Issues window — empty state
-"ISSUES_EMPTY_TITLE"    = "There are no issues";
-"ISSUES_EMPTY_SUBTITLE" = "Any failed file operations will appear here.";
+"ISSUES_EMPTY_TITLE"        = "There are no issues";
+"ISSUES_EMPTY_SUBTITLE"     = "Any failed file operations will appear here.";
+"ISSUES_EMPTY_VPN_SUBTITLE" = "Unexpected VPN disconnections will appear here.";
 
 // Issues window — actions
 "ISSUES_CLEAR_ALL" = "Clear all";
+"ISSUES_VPN_OPEN" = "Open VPN";
 
 // Issues — operation labels
 "ISSUE_OP_UPLOAD"   = "Upload failed";
@@ -399,7 +402,6 @@
 "UPDATE_REQUIRED_BUTTON" = "Update now";
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Update Required";
 "WIDGET_UPDATE_REQUIRED_BODY" = "Synchronization is paused. Please update Internxt to resume normal operations.";
-"MENU_BAR_VPN_CONNECTED" = "Internxt VPN connected";
 "MENU_BAR_VPN_DISCONNECTED" = "Internxt VPN disconnected";
 "WIDGET_DEPRECATED_TITLE" = "Update Recommended";
 "WIDGET_DEPRECATED_BODY_%@" = "This version of Internxt Drive will stop working on %@. Please update to avoid interruptions.";

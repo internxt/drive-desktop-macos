@@ -61,6 +61,8 @@ func defaultWindows(settingsManager: SettingsTabManager, authManager: AuthManage
                 AppSettingsManagerView {
                     IssuesView()
                         .environmentObject(issuesManager)
+                        .environmentObject(vpnService)
+                        .environmentObject(settingsManager)
                 }
             ),
             title: "Issues",

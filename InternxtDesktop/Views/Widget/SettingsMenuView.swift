@@ -14,6 +14,7 @@ struct SettingsMenuView: View {
     @EnvironmentObject var settingsManager: SettingsTabManager
     @EnvironmentObject var antivirusManager: AntivirusManager
     @EnvironmentObject var issuesManager: IssuesManager
+    @EnvironmentObject var vpnService: VPNService
 
     var openSendFeedback: () -> Void
     var isPreview: Bool = false;
@@ -28,7 +29,7 @@ struct SettingsMenuView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     SettingsMenuOption(label: "WIDGET_SETTINGS_PREFERENCES_OPTION", onPress: settingsHandler(for: .General))
                         .accessibilityIdentifier("menuItemPreferences")
-                    SettingsMenuOption(label: "WIDGET_SETTINGS_ISSUES_OPTION", badgeCount: issuesManager.totalIssueCount, onPress: handleOpenIssues)
+                    SettingsMenuOption(label: "WIDGET_SETTINGS_ISSUES_OPTION", badgeCount: issueCount, onPress: handleOpenIssues)
                         .accessibilityIdentifier("menuItemIssues")
                     SettingsMenuOption(label: "WIDGET_SETTINGS_SUPPORT_OPTION", onPress: handleOpenSupport)
                         .accessibilityIdentifier("menuItemSupport")
@@ -72,6 +73,10 @@ struct SettingsMenuView: View {
     }
     
 
+
+    private var issueCount: Int {
+        issuesManager.totalIssueCount + (vpnService.dropWarning == .none ? 0 : 1)
+    }
 
     func settingsHandler(for tab: TabView) -> () -> Void {
         return {
