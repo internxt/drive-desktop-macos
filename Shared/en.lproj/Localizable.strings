@@ -323,7 +323,7 @@
 
 // Mail Bridge
 "MAIL_BRIDGE_CHECKING_AVAILABILITY" = "Checking feature availability...";
-"SETTINGS_TAB_MAIL_BRIDGE_TITLE" = "Mail Bridge";
+"SETTINGS_TAB_MAIL_BRIDGE_TITLE" = "Bridge";
 "WIDGET_SETTINGS_MAIL_BRIDGE_OPTION" = "Mail Bridge";
 "WIDGET_SETTINGS_VPN_OPTION" = "VPN";
 "MAIL_BRIDGE_LOCKED_TITLE" = "Mail Bridge is part of Ultimate";

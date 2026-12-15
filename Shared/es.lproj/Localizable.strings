@@ -324,7 +324,7 @@
 
 // Mail Bridge
 "MAIL_BRIDGE_CHECKING_AVAILABILITY" = "Comprobando disponibilidad de la función...";
-"SETTINGS_TAB_MAIL_BRIDGE_TITLE" = "Mail Bridge";
+"SETTINGS_TAB_MAIL_BRIDGE_TITLE" = "Bridge";
 "WIDGET_SETTINGS_MAIL_BRIDGE_OPTION" = "Mail Bridge";
 "WIDGET_SETTINGS_VPN_OPTION" = "VPN";
 "MAIL_BRIDGE_LOCKED_TITLE" = "Mail Bridge forma parte de Ultimate";
