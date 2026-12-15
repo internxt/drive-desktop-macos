@@ -11,7 +11,6 @@ struct IssuesView: View {
 
     @EnvironmentObject var issuesManager: IssuesManager
     @EnvironmentObject var vpnService: VPNService
-    @EnvironmentObject var settingsManager: SettingsTabManager
     @State private var selectedCategory: IssueCategory = .sync
 
     private var vpnDropped: Bool {
@@ -58,7 +57,7 @@ struct IssuesView: View {
     private var vpnIssues: some View {
         if vpnDropped {
             ScrollView(.vertical, showsIndicators: true) {
-                VPNIssueRowView(onOpenVPN: openVPN)
+                VPNIssueRowView()
             }
             .background(Color.Gray1)
         } else {
@@ -86,12 +85,6 @@ struct IssuesView: View {
             }
             .background(Color.Gray1)
         }
-    }
-
-    private func openVPN() {
-        vpnService.acknowledgeDrop()
-        settingsManager.focusedTab = .VPN
-        NSApp.sendAction(#selector(AppDelegate.openSettingsWindow), to: nil, from: nil)
     }
 
     private var issuesFooter: some View {

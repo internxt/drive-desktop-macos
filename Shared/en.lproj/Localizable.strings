@@ -42,7 +42,6 @@
 
 // Issues window — actions
 "ISSUES_CLEAR_ALL" = "Clear all";
-"ISSUES_VPN_OPEN" = "Open VPN";
 
 // Issues — operation labels
 "ISSUE_OP_UPLOAD"   = "Upload failed";

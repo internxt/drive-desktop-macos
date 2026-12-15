@@ -42,7 +42,6 @@
 
 // Issues window — actions
 "ISSUES_CLEAR_ALL" = "Tout effacer";
-"ISSUES_VPN_OPEN" = "Ouvrir le VPN";
 
 // Issues — operation labels
 "ISSUE_OP_UPLOAD"   = "Échec du téléversement";

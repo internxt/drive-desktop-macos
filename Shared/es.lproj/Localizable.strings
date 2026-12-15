@@ -42,7 +42,6 @@
 
 // Issues window — actions
 "ISSUES_CLEAR_ALL" = "Borrar todo";
-"ISSUES_VPN_OPEN" = "Abrir VPN";
 
 // Issues — operation labels
 "ISSUE_OP_UPLOAD"   = "Error al subir";

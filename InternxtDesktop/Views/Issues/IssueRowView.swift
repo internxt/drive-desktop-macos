@@ -80,8 +80,6 @@ struct IssueRowView: View {
 }
 
 struct VPNIssueRowView: View {
-    let onOpenVPN: () -> Void
-
     var body: some View {
         VStack(alignment: .center, spacing: 0) {
             HStack(alignment: .center, spacing: 10) {
@@ -103,8 +101,6 @@ struct VPNIssueRowView: View {
                 }
 
                 Spacer()
-
-                AppButton(title: "ISSUES_VPN_OPEN", onClick: onOpenVPN, type: .secondary, size: .SM)
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 56)
@@ -118,6 +114,6 @@ struct VPNIssueRowView: View {
 }
 
 #Preview("VPN issue") {
-    VPNIssueRowView(onOpenVPN: {})
+    VPNIssueRowView()
         .frame(width: 540)
 }
