@@ -793,7 +793,10 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             completionHandler(NSError(domain: NSFileProviderErrorDomain, code: NSFileProviderError.serverUnreachable.rawValue, userInfo: [NSLocalizedDescriptionKey: "Application update required"]))
             return Progress()
         }
-        return DeleteFileUseCase(identifier: identifier, isWorkspace: isWorkspaceDomain(), completionHandler: completionHandler).run()
+        if isWorkspaceDomain() {
+            return DeleteItemWorkspaceUseCase(identifier: identifier, completionHandler: completionHandler).run()
+        }
+        return DeleteItemUseCase(identifier: identifier, completionHandler: completionHandler).run()
     }
     
     func enumerator(for containerItemIdentifier: NSFileProviderItemIdentifier, request: NSFileProviderRequest) throws -> NSFileProviderEnumerator {
