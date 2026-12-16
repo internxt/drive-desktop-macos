@@ -156,6 +156,9 @@ class AuthManager: ObservableObject {
     }
     
     func completeSessionActivation(forUserUUID userUUID: String) {
+        if let previousUserUUID = config.getLastUserUUID(), previousUserUUID != userUUID {
+            config.clearOfflineItems()
+        }
         config.setLastUserUUID(userUUID)
         config.setSessionExpired(false)
         config.clearLastSignOutReason()
@@ -197,6 +200,7 @@ class AuthManager: ObservableObject {
             try config.removeWorkspaces()
             try config.removeUser()
             config.clearLastUserUUID()
+            config.clearOfflineItems()
             config.setSessionExpired(false)
             config.setLastSignOutReason(reason)
             lastSignOutReason = reason

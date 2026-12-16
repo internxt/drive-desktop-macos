@@ -147,6 +147,7 @@ public struct ConfigLoader {
     public static let LAST_SIGN_OUT_REASON_KEY = "LastSignOutReason"
     public static let LAST_USER_UUID_KEY = "LastUserUUID"
     public static let SESSION_EXPIRED_KEY = "IsSessionExpired"
+    public static let OFFLINE_ITEMS_KEY = "offlineItems"
 
     static let shared: ConfigLoader = ConfigLoader()
     
@@ -613,6 +614,10 @@ public struct ConfigLoader {
         let defaults = UserDefaults(suiteName: SUITE_NAME)
         defaults?.removeObject(forKey: kMaxFileSizeBytes)
         defaults?.removeObject(forKey: kMaxFileSizeFetchedAt)
+    }
+
+    public func clearOfflineItems() {
+        sharedDefaults?.removeObject(forKey: ConfigLoader.OFFLINE_ITEMS_KEY)
     }
 }
 

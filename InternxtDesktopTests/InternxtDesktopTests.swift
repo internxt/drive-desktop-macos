@@ -160,6 +160,56 @@ final class InternxtDesktopTests: XCTestCase {
         XCTAssertTrue(authManager.lastSignedOutDomainIdentifiers.isEmpty)
     }
 
+    func test_signOutSessionExpired_preservesOfflineItems() throws {
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let user = try makeDriveUser(uuid: "user-uuid-offline-1")
+        try config.setAuthToken(authToken: "jwt-token")
+        try config.setMnemonic(mnemonic: "word1 word2 word3")
+        try config.setUser(user: user)
+        testDefaults.set(["101", "file-uuid-1"], forKey: ConfigLoader.OFFLINE_ITEMS_KEY)
+
+        let authManager = AuthManager(config: config)
+        try authManager.signOut(reason: .sessionExpired)
+
+        XCTAssertEqual(testDefaults.stringArray(forKey: ConfigLoader.OFFLINE_ITEMS_KEY), ["101", "file-uuid-1"])
+    }
+
+    func test_signOutUserInitiatedAndAccountSwitch_clearsOfflineItems() throws {
+        for reason in [SignOutReason.userInitiated, SignOutReason.accountSwitch] {
+            let config = ConfigLoader(userDefaults: testDefaults)
+            let user = try makeDriveUser(uuid: "user-uuid-\(reason.rawValue)")
+            try config.setAuthToken(authToken: "jwt-token")
+            try config.setMnemonic(mnemonic: "word1 word2 word3")
+            try config.setUser(user: user)
+            testDefaults.set(["202", "file-uuid-2"], forKey: ConfigLoader.OFFLINE_ITEMS_KEY)
+
+            let authManager = AuthManager(config: config)
+            try authManager.signOut(reason: reason)
+
+            XCTAssertNil(testDefaults.object(forKey: ConfigLoader.OFFLINE_ITEMS_KEY))
+        }
+    }
+
+    func test_completeSessionActivation_clearsOfflineItemsOnlyWhenUserChanges() throws {
+        let config = ConfigLoader(userDefaults: testDefaults)
+        let user1 = try makeDriveUser(uuid: "user-uuid-a")
+        try config.setAuthToken(authToken: "jwt-token")
+        try config.setMnemonic(mnemonic: "word1 word2 word3")
+        try config.setUser(user: user1)
+        testDefaults.set(["303"], forKey: ConfigLoader.OFFLINE_ITEMS_KEY)
+
+        let authManager = AuthManager(config: config)
+        try authManager.signOut(reason: .sessionExpired)
+
+        // Same account reconnect preserves offline items
+        authManager.completeSessionActivation(forUserUUID: user1.uuid)
+        XCTAssertEqual(testDefaults.stringArray(forKey: ConfigLoader.OFFLINE_ITEMS_KEY), ["303"])
+
+        // Switching to a different account clears previous account's offline items
+        authManager.completeSessionActivation(forUserUUID: "user-uuid-b")
+        XCTAssertNil(testDefaults.object(forKey: ConfigLoader.OFFLINE_ITEMS_KEY))
+    }
+
     // MARK: - FileProviderDomainManager Tests
 
     func test_disconnectDomains_usesTemporaryOptionAndNeverRemovesDomain() async {

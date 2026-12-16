@@ -14,15 +14,14 @@ class FileProviderItemActionsManager{
     static let RefreshContent = NSFileProviderExtensionActionIdentifier(rawValue: "internxt.InternxtDesktop.sync.Action.RefreshContent")
     static let OpenWebBrowser = NSFileProviderExtensionActionIdentifier(rawValue: "internxt.InternxtDesktop.sync.Action.OpenWebBrowser")
     static let CopyInternxtLink = NSFileProviderExtensionActionIdentifier(rawValue: "internxt.InternxtDesktop.sync.Action.CopyInternxtLink")
-    let userDefaults = UserDefaults.standard
+    let userDefaults: UserDefaults
 
-        
-    func clean() {
-        userDefaults.removeObject(forKey: "offlineItems")
+    init(userDefaults: UserDefaults = UserDefaults(suiteName: INTERNXT_GROUP_NAME) ?? .standard) {
+        self.userDefaults = userDefaults
     }
     
     private func getOfflineItemsIdentifiers() -> [String] {
-        return userDefaults.object(forKey: "offlineItems") as? [String] ?? []
+        return userDefaults.object(forKey: ConfigLoader.OFFLINE_ITEMS_KEY) as? [String] ?? []
     }
         
     func makeAvailableOffline(identifier: NSFileProviderItemIdentifier) {
@@ -33,16 +32,24 @@ class FileProviderItemActionsManager{
             return
         }
         offlineItemsIdentifiers.append(identifier.rawValue)
-        
-        userDefaults.set(offlineItemsIdentifiers, forKey: "offlineItems")
+
+        userDefaults.set(offlineItemsIdentifiers, forKey: ConfigLoader.OFFLINE_ITEMS_KEY)
     }
     
     func makeAvailableOnlineOnly(identifier: NSFileProviderItemIdentifier) {
+        removeOfflineItems(identifiers: [identifier])
+    }
+
+    func removeOfflineItems(identifiers: [NSFileProviderItemIdentifier]) {
+        guard !identifiers.isEmpty else { return }
         let offlineItemsIdentifiers: [String] = self.getOfflineItemsIdentifiers()
-            
-        userDefaults.set(offlineItemsIdentifiers.filter { offlineItem in
-            offlineItem != identifier.rawValue
-        }, forKey: "offlineItems")
+        guard !offlineItemsIdentifiers.isEmpty else { return }
+
+        let idsToRemove = Set(identifiers.map(\.rawValue))
+        let remaining = offlineItemsIdentifiers.filter { !idsToRemove.contains($0) }
+        if remaining.count != offlineItemsIdentifiers.count {
+            userDefaults.set(remaining, forKey: ConfigLoader.OFFLINE_ITEMS_KEY)
+        }
     }
     
     func isAvailableOffline(identifier: NSFileProviderItemIdentifier) -> Bool {
