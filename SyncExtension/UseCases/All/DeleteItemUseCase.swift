@@ -18,14 +18,21 @@ enum DeleteItemError: Error {
         if case DeleteItemError.invalidItemIdentifier = error { return true }
         if case DeleteItemError.itemNotFound = error { return true }
         if let apiError = error as? APIClientError {
-            return apiError.statusCode == 400 || apiError.statusCode == 404
+            return apiError.statusCode == 404
         }
         return false
+    }
+
+    static func isForbidden(_ error: Error) -> Bool {
+        (error as? APIClientError)?.statusCode == 403
     }
 
     static func fileProviderError(for error: Error, identifier: NSFileProviderItemIdentifier) -> NSError {
         if isNotFound(error) {
             return NSError.fileProviderErrorForNonExistentItem(withIdentifier: identifier)
+        }
+        if isForbidden(error) {
+            return NSError(domain: NSFileProviderErrorDomain, code: NSFileProviderError.cannotSynchronize.rawValue)
         }
         return NSError(domain: NSFileProviderErrorDomain, code: NSFileProviderError.serverUnreachable.rawValue)
     }

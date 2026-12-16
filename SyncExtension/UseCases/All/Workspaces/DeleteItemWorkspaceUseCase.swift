@@ -41,6 +41,8 @@ struct DeleteItemWorkspaceUseCase {
             } catch {
                 if DeleteItemError.isNotFound(error) {
                     self.logger.warning("⚠️ Workspace item \(identifier.rawValue) not found or invalid during delete, returning noSuchItem: \(error.getErrorDescription())")
+                } else if DeleteItemError.isForbidden(error) {
+                    self.logger.warning("⚠️ Workspace item \(identifier.rawValue) cannot be deleted (403 forbidden), returning cannotSynchronize: \(error.getErrorDescription())")
                 } else {
                     error.reportToSentry()
                     self.logger.error("❌ Failed to delete workspace item \(identifier.rawValue): \(error.getErrorDescription())")
