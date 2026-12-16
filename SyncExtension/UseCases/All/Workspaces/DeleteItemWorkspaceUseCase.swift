@@ -55,9 +55,7 @@ struct DeleteItemWorkspaceUseCase {
         do {
             let fileMeta = try await driveAPI.getFileMetaByUuid(uuid: uuid)
             return fileMeta.status == "EXISTS" ? .File : nil
-        } catch where DeleteItemError.isNotFound(error) {
-            // Not a file; check folder metadata next.
-        }
+        } catch where DeleteItemError.isNotFound(error) {}
 
         do {
             let folderMeta = try await driveAPI.getFolderMetaByUuid(uuid: uuid)
