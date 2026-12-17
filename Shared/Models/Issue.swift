@@ -11,6 +11,7 @@ import Foundation
 enum IssueCategory: String, CaseIterable, Identifiable {
     case sync    = "Sync"
     case backups = "Backups"
+    case vpn     = "VPN"
 
     var id: String { rawValue }
 
@@ -18,6 +19,7 @@ enum IssueCategory: String, CaseIterable, Identifiable {
         switch self {
         case .sync:    return NSLocalizedString("ISSUES_TAB_SYNC",    comment: "")
         case .backups: return NSLocalizedString("ISSUES_TAB_BACKUPS", comment: "")
+        case .vpn:     return NSLocalizedString("ISSUES_TAB_VPN",     comment: "")
         }
     }
 }

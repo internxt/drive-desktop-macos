@@ -33,10 +33,12 @@
 // Issues window — tabs
 "ISSUES_TAB_SYNC"    = "Synchronisation";
 "ISSUES_TAB_BACKUPS" = "Sauvegardes";
+"ISSUES_TAB_VPN"     = "VPN";
 
 // Issues window — empty state
-"ISSUES_EMPTY_TITLE"    = "Aucun problème";
-"ISSUES_EMPTY_SUBTITLE" = "Les opérations de fichier échouées apparaîtront ici.";
+"ISSUES_EMPTY_TITLE"        = "Aucun problème";
+"ISSUES_EMPTY_SUBTITLE"     = "Les opérations de fichier échouées apparaîtront ici.";
+"ISSUES_EMPTY_VPN_SUBTITLE" = "Les déconnexions inattendues du VPN apparaîtront ici.";
 
 // Issues window — actions
 "ISSUES_CLEAR_ALL" = "Tout effacer";
@@ -397,6 +399,7 @@
 "UPDATE_REQUIRED_BUTTON" = "Mettre à jour maintenant";
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Mise à jour requise";
 "WIDGET_UPDATE_REQUIRED_BODY" = "La synchronisation est suspendue. Veuillez mettre à jour Internxt pour reprendre les opérations normales.";
+"MENU_BAR_VPN_DISCONNECTED" = "VPN Internxt déconnecté";
 "WIDGET_DEPRECATED_TITLE" = "Mise à jour recommandée";
 "WIDGET_DEPRECATED_BODY_%@" = "Cette version d'Internxt Drive cessera de fonctionner le %@. Veuillez la mettre à jour pour éviter toute interruption.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "Cette version d'Internxt Drive est obsolète. Veuillez la mettre à jour pour éviter toute interruption.";

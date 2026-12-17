@@ -56,6 +56,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     var listenToLoggedIn: AnyCancellable?
     var refreshTokensTimer: AnyCancellable?
     var notificationsTimer: AnyCancellable?
+    var vpnMenuBarIndicator: VPNMenuBarIndicator?
     let fileSizeLimitState = FileSizeLimitState()
     let emptyFileLimitState = EmptyFileLimitState()
     let storageFullState = StorageFullState()
@@ -638,6 +639,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
 
     
     private func destroyWidget() {
+        vpnMenuBarIndicator = nil
         if let statusBarItemUnwrapped = self.statusBarItem {
             NSStatusBar.system.removeStatusItem(statusBarItemUnwrapped)
             statusBarItem = nil
@@ -653,6 +655,10 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         if let button = statusBarItem?.button {
             button.image = NSImage(named: "Icon")
             button.action = #selector(togglePopover)
+            Task { @MainActor in
+                guard self.statusBarItem?.button === button else { return }
+                self.vpnMenuBarIndicator = VPNMenuBarIndicator(button: button, vpnService: self.vpnService)
+            }
         }
         
         self.popover = NSPopover()
@@ -672,6 +678,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 .environmentObject(self.domainManager)
                 .environmentObject(self.antivirusManager)
                 .environmentObject(self.issuesManager)
+                .environmentObject(self.vpnService)
         )
     }
     
