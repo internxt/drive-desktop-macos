@@ -736,6 +736,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     private func openWidget(delayed: Bool = false) {
         
         func display() {
+            Task { @MainActor in self.vpnService.markDropSeen() }
             
             if let statusBarItemButton = self.statusBarItem?.button {
                 popover?.show(relativeTo: statusBarItemButton.bounds, of: statusBarItemButton, preferredEdge: NSRectEdge.minY)

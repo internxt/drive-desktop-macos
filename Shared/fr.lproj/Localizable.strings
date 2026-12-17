@@ -443,5 +443,7 @@
 "VPN_ERROR_ZONE_NOT_PERMITTED_DESCRIPTION" = "Choisissez un autre emplacement ou améliorez votre forfait pour l'utiliser.";
 "VPN_ERROR_PROXY_UNREACHABLE_TITLE" = "Impossible de joindre le serveur VPN";
 "VPN_ERROR_PROXY_UNREACHABLE_DESCRIPTION" = "Vérifiez votre connexion Internet et réessayez dans quelques minutes.";
+"VPN_ERROR_CONNECTION_LOST_TITLE" = "Le VPN s'est déconnecté de manière inattendue";
+"VPN_ERROR_CONNECTION_LOST_DESCRIPTION" = "Votre connexion n'est plus protégée. Essayez de vous reconnecter.";
 "VPN_ERROR_UNKNOWN_TITLE" = "Le VPN a cessé de fonctionner";
 "VPN_ERROR_UNKNOWN_DESCRIPTION" = "Une erreur s'est produite. Réessayez et contactez le support si le problème persiste.";
