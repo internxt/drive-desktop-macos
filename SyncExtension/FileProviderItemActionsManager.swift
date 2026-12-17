@@ -20,13 +20,10 @@ class FileProviderItemActionsManager{
         return defaults
     }()
 
-    let userDefaults: UserDefaults
+    private var userDefaults: UserDefaults { Self.sharedDefaults }
 
-    init(userDefaults: UserDefaults? = nil) {
-        self.userDefaults = userDefaults ?? Self.sharedDefaults
-    }
-
-    private static func migrateLegacyOfflineItems(from legacyDefaults: UserDefaults = .standard, to targetDefaults: UserDefaults) {
+    private static func migrateLegacyOfflineItems(to targetDefaults: UserDefaults) {
+        let legacyDefaults = UserDefaults.standard
         guard let legacyItems = legacyDefaults.object(forKey: ConfigLoader.OFFLINE_ITEMS_KEY) as? [String] else {
             return
         }
