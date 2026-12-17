@@ -14,10 +14,30 @@ class FileProviderItemActionsManager{
     static let RefreshContent = NSFileProviderExtensionActionIdentifier(rawValue: "internxt.InternxtDesktop.sync.Action.RefreshContent")
     static let OpenWebBrowser = NSFileProviderExtensionActionIdentifier(rawValue: "internxt.InternxtDesktop.sync.Action.OpenWebBrowser")
     static let CopyInternxtLink = NSFileProviderExtensionActionIdentifier(rawValue: "internxt.InternxtDesktop.sync.Action.CopyInternxtLink")
+    private static let sharedDefaults: UserDefaults = {
+        let defaults = UserDefaults(suiteName: INTERNXT_GROUP_NAME)!
+        migrateLegacyOfflineItems(to: defaults)
+        return defaults
+    }()
+
     let userDefaults: UserDefaults
 
-    init(userDefaults: UserDefaults = UserDefaults(suiteName: INTERNXT_GROUP_NAME) ?? .standard) {
-        self.userDefaults = userDefaults
+    init(userDefaults: UserDefaults? = nil) {
+        self.userDefaults = userDefaults ?? Self.sharedDefaults
+    }
+
+    private static func migrateLegacyOfflineItems(from legacyDefaults: UserDefaults = .standard, to targetDefaults: UserDefaults) {
+        guard let legacyItems = legacyDefaults.object(forKey: ConfigLoader.OFFLINE_ITEMS_KEY) as? [String] else {
+            return
+        }
+        if !legacyItems.isEmpty {
+            var merged = targetDefaults.object(forKey: ConfigLoader.OFFLINE_ITEMS_KEY) as? [String] ?? []
+            for item in legacyItems where !merged.contains(item) {
+                merged.append(item)
+            }
+            targetDefaults.set(merged, forKey: ConfigLoader.OFFLINE_ITEMS_KEY)
+        }
+        legacyDefaults.removeObject(forKey: ConfigLoader.OFFLINE_ITEMS_KEY)
     }
     
     private func getOfflineItemsIdentifiers() -> [String] {
