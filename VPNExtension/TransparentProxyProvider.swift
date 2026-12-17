@@ -118,7 +118,7 @@ final class TransparentProxyProvider: NETransparentProxyProvider, VPNExtensionXP
         DispatchQueue.global().asyncAfter(deadline: .now() + Self.appConnectionDeadline) { [weak self] in
             guard let self, self.lock.withLock({ self.configuration != nil }), !AppLink.shared.isAppConnected else { return }
             Self.logger.error("Stopping the proxy because the app never connected")
-            self.cancelProxyWithError(nil)
+            self.cancelProxyWithError(NEVPNError(.connectionFailed))
         }
     }
 

@@ -45,7 +45,7 @@ struct VPNErrorView: View {
                     AppButton(title: "VPN_APPROVAL_OPEN_SETTINGS", onClick: { service.openApprovalSettings() })
                 case .zoneNotPermitted:
                     AppButton(title: "VPN_UPGRADE", onClick: { URLDictionary.UPGRADE_PLAN.open() })
-                case .sessionExpired, .proxyUnreachable, .unknown:
+                case .sessionExpired, .proxyUnreachable, .connectionLost, .unknown:
                     EmptyView()
                 }
             }
@@ -82,6 +82,7 @@ struct VPNErrorView: View {
         case .sessionExpired: return "VPN_ERROR_SESSION_EXPIRED_TITLE"
         case .zoneNotPermitted: return "VPN_ERROR_ZONE_NOT_PERMITTED_TITLE"
         case .proxyUnreachable: return "VPN_ERROR_PROXY_UNREACHABLE_TITLE"
+        case .connectionLost: return "VPN_ERROR_CONNECTION_LOST_TITLE"
         case .unknown: return "VPN_ERROR_UNKNOWN_TITLE"
         }
     }
@@ -92,6 +93,7 @@ struct VPNErrorView: View {
         case .sessionExpired: return "VPN_ERROR_SESSION_EXPIRED_DESCRIPTION"
         case .zoneNotPermitted: return "VPN_ERROR_ZONE_NOT_PERMITTED_DESCRIPTION"
         case .proxyUnreachable: return "VPN_ERROR_PROXY_UNREACHABLE_DESCRIPTION"
+        case .connectionLost: return "VPN_ERROR_CONNECTION_LOST_DESCRIPTION"
         case .unknown: return "VPN_ERROR_UNKNOWN_DESCRIPTION"
         }
     }
@@ -111,6 +113,10 @@ struct VPNErrorView: View {
 
 #Preview("Server unreachable") {
     VPNTabView(service: VPNService(viewState: .failed(.proxyUnreachable)))
+}
+
+#Preview("Connection lost") {
+    VPNTabView(service: VPNService(viewState: .failed(.connectionLost)))
 }
 
 #Preview("Unknown") {

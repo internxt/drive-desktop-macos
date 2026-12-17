@@ -34,6 +34,7 @@ struct VPNTabView: View {
         .frame(width: 630, height: 430)
         .background(Color.Gray1)
         .animation(.easeInOut, value: service.viewState)
+        .onAppear { service.acknowledgeDrop() }
     }
 
     private var checkingView: some View {

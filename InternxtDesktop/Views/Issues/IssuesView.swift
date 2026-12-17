@@ -10,7 +10,12 @@ import SwiftUI
 struct IssuesView: View {
 
     @EnvironmentObject var issuesManager: IssuesManager
+    @EnvironmentObject var vpnService: VPNService
     @State private var selectedCategory: IssueCategory = .sync
+
+    private var vpnDropped: Bool {
+        vpnService.dropWarning != .none
+    }
 
     var body: some View {
         VStack(alignment: .center, spacing: 0) {
@@ -22,37 +27,64 @@ struct IssuesView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 220)
+            .frame(width: 320)
             .padding(.vertical, 14)
 
             Divider()
                 .frame(maxWidth: .infinity, maxHeight: 1)
                 .overlay(Color.Gray10)
 
-     
-            let visibleIssues = issuesManager.issues(for: selectedCategory)
-
-            if visibleIssues.isEmpty {
-                IssuesEmptyStateView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.Gray1)
+            if selectedCategory == .vpn {
+                vpnIssues
             } else {
-                ScrollView(.vertical, showsIndicators: true) {
-                    LazyVStack(spacing: 0) {
-                        ForEach(visibleIssues) { issue in
-                            IssueRowView(issue: issue)
-                        }
-                    }
-                }
-                .background(Color.Gray1)
+                fileIssues
             }
 
-            if !issuesManager.allIssues.isEmpty {
+            if !issuesManager.allIssues.isEmpty || vpnDropped {
                 issuesFooter
             }
         }
         .frame(width: 540, height: 440)
         .background(Color.Surface)
+        .onChange(of: vpnDropped) { dropped in
+            if dropped {
+                selectedCategory = .vpn
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var vpnIssues: some View {
+        if vpnDropped {
+            ScrollView(.vertical, showsIndicators: true) {
+                VPNIssueRowView()
+            }
+            .background(Color.Gray1)
+        } else {
+            IssuesEmptyStateView(subtitle: "ISSUES_EMPTY_VPN_SUBTITLE")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.Gray1)
+        }
+    }
+
+    @ViewBuilder
+    private var fileIssues: some View {
+        let visibleIssues = issuesManager.issues(for: selectedCategory)
+
+        if visibleIssues.isEmpty {
+            IssuesEmptyStateView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.Gray1)
+        } else {
+            ScrollView(.vertical, showsIndicators: true) {
+                LazyVStack(spacing: 0) {
+                    ForEach(visibleIssues) { issue in
+                        IssueRowView(issue: issue)
+                    }
+                }
+            }
+            .background(Color.Gray1)
+        }
     }
 
     private var issuesFooter: some View {
@@ -61,6 +93,7 @@ struct IssuesView: View {
             Button {
                 withAnimation {
                     issuesManager.clearAll()
+                    vpnService.acknowledgeDrop()
                 }
             } label: {
                 AppText("ISSUES_CLEAR_ALL")

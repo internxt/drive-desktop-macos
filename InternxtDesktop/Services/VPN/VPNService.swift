@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import InternxtSwiftCore
+import NetworkExtension
 import SwiftUI
 
 extension VPNZone {
@@ -42,7 +43,14 @@ enum VPNError: Equatable {
     case sessionExpired
     case zoneNotPermitted
     case proxyUnreachable
+    case connectionLost
     case unknown
+}
+
+enum VPNDropWarning: Equatable {
+    case none
+    case unseen
+    case seen
 }
 
 enum VPNViewState: Equatable {
@@ -100,6 +108,7 @@ final class VPNService: ObservableObject {
     @Published var regions: [VPNRegion]
     @Published var selectedRegion: VPNZone
     @Published var isFreePlan: Bool
+    @Published private(set) var dropWarning = VPNDropWarning.none
 
     private let tunnel: VPNTunnel
     private let connectTimeout: Duration
@@ -121,6 +130,7 @@ final class VPNService: ObservableObject {
     private var entitlementObserver: Task<Void, Never>?
     private var publicAddress = PublicAddressLookup.loading
     private var publicAddressRequest: Task<Void, Never>?
+    private var dropExplanation: Task<Void, Never>?
 
     init(
         viewState: VPNViewState = .disconnected,
@@ -163,6 +173,7 @@ final class VPNService: ObservableObject {
         entitlementObserver?.cancel()
         connectDeadline?.cancel()
         publicAddressRequest?.cancel()
+        dropExplanation?.cancel()
     }
 
     func start() {
@@ -210,6 +221,8 @@ final class VPNService: ObservableObject {
         let proxy = configuration()
         let session = VPNSession(proxyHost: proxy.proxyHost, proxyPort: proxy.proxyPort, location: selectedRegion, token: token)
         Self.logger.info("Connecting the VPN to \(session.location.rawValue)")
+        dropExplanation?.cancel()
+        dropWarning = .none
         failure = nil
         goal = .on(session, .preparing)
         render()
@@ -223,6 +236,7 @@ final class VPNService: ObservableObject {
     func disconnect() {
         guard viewState.acceptsDisconnect else { return }
         Self.logger.info("Disconnecting the VPN")
+        dropWarning = .none
         turnOff()
     }
 
@@ -232,10 +246,20 @@ final class VPNService: ObservableObject {
     }
 
     func reset() {
+        dropWarning = .none
         turnOff()
         defaults.removeObject(forKey: Self.preferredRegionKey)
         hasVPNPlan = false
         apply(Self.freeZones)
+    }
+
+    func markDropSeen() {
+        guard dropWarning == .unseen else { return }
+        dropWarning = .seen
+    }
+
+    func acknowledgeDrop() {
+        dropWarning = .none
     }
 
     func shutdown() {
@@ -318,6 +342,7 @@ final class VPNService: ObservableObject {
             } else if status == .disconnected {
                 Self.logger.info("The VPN stopped without the app asking")
                 goal = .off
+                explainDrop()
             }
         case .on(_, .preparing), .on(_, .awaitingApproval):
             break
@@ -328,7 +353,11 @@ final class VPNService: ObservableObject {
     private func extensionFailed(_ failure: VPNTunnelFailure) {
         guard case .on = goal else { return }
         Self.logger.error("VPN extension reported a failure: \(failure.rawValue)")
+        let wasUp = isUp
         turnOff(failing: Self.viewError(for: failure))
+        if wasUp {
+            dropWarning = .unseen
+        }
         if failure == .zoneNotAllowed {
             Task { [weak self] in
                 await self?.loadZones()
@@ -371,7 +400,11 @@ final class VPNService: ObservableObject {
         selectedRegion = preferred.flatMap { available.contains($0) ? $0 : nil } ?? .france
         if case .on(let session, _) = goal, !available.contains(session.location) {
             Self.logger.error("The VPN region \(session.location.rawValue) is no longer in the plan")
+            let wasUp = isUp
             turnOff(failing: .zoneNotPermitted)
+            if wasUp {
+                dropWarning = .unseen
+            }
             return
         }
         render()
@@ -401,9 +434,37 @@ final class VPNService: ObservableObject {
         }
     }
 
+    private var isUp: Bool {
+        if case .on(_, .up) = goal { return true }
+        return false
+    }
+
+    private func explainDrop() {
+        dropExplanation?.cancel()
+        dropExplanation = Task { [weak self, tunnel] in
+            let error = await tunnel.lastDisconnectError()
+            guard !Task.isCancelled, let self, case .off = self.goal else { return }
+            self.dropped(because: error)
+        }
+    }
+
+    private func dropped(because error: Error?) {
+        guard let error else {
+            Self.logger.info("The VPN was turned off outside the app")
+            return
+        }
+        let reason = error as NSError
+        Self.logger.error("The VPN dropped: \(reason.domain) \(reason.code) \(reason.localizedDescription)")
+        guard !(reason.domain == NEVPNConnectionErrorDomain && reason.code == NEVPNConnectionError.overslept.rawValue) else { return }
+        failure = .connectionLost
+        dropWarning = .unseen
+        render()
+    }
+
     private func turnOff(failing error: VPNError? = nil) {
         connectDeadline?.cancel()
         publicAddressRequest?.cancel()
+        dropExplanation?.cancel()
         goal = .off
         failure = error
         tunnel.stop()
