@@ -285,7 +285,8 @@
 		E140C3302AC3778200A88B9F /* DriveFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = E140C32F2AC3778200A88B9F /* DriveFile.swift */; };
 		E140C3332AC379AA00A88B9F /* DriveFileService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E140C3322AC379AA00A88B9F /* DriveFileService.swift */; };
 		E140C3342AC379AA00A88B9F /* DriveFileService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E140C3322AC379AA00A88B9F /* DriveFileService.swift */; };
-		E140C3362AC37E5500A88B9F /* DeleteFileUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = E140C3352AC37E5500A88B9F /* DeleteFileUseCase.swift */; };
+		E140C3362AC37E5500A88B9F /* DeleteItemUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = E140C3352AC37E5500A88B9F /* DeleteItemUseCase.swift */; };
+		AA40C3382AC37E5500A88B9F /* DeleteItemWorkspaceUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA40C3372AC37E5500A88B9F /* DeleteItemWorkspaceUseCase.swift */; };
 		E145E16A2A829C6B00B07E0B /* env.sample.json in Resources */ = {isa = PBXBuildFile; fileRef = E145E1692A829C6B00B07E0B /* env.sample.json */; };
 		E145E16C2A82A21500B07E0B /* Time.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145E16B2A82A21500B07E0B /* Time.swift */; };
 		E145E16D2A82A21500B07E0B /* Time.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145E16B2A82A21500B07E0B /* Time.swift */; };
@@ -777,7 +778,8 @@
 		E140C3292AC376AE00A88B9F /* Drive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Drive.swift; sourceTree = "<group>"; };
 		E140C32F2AC3778200A88B9F /* DriveFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveFile.swift; sourceTree = "<group>"; };
 		E140C3322AC379AA00A88B9F /* DriveFileService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveFileService.swift; sourceTree = "<group>"; };
-		E140C3352AC37E5500A88B9F /* DeleteFileUseCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteFileUseCase.swift; sourceTree = "<group>"; };
+		E140C3352AC37E5500A88B9F /* DeleteItemUseCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteItemUseCase.swift; sourceTree = "<group>"; };
+		AA40C3372AC37E5500A88B9F /* DeleteItemWorkspaceUseCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteItemWorkspaceUseCase.swift; sourceTree = "<group>"; };
 		E145E1692A829C6B00B07E0B /* env.sample.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = env.sample.json; sourceTree = "<group>"; };
 		E145E16B2A82A21500B07E0B /* Time.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Time.swift; sourceTree = "<group>"; };
 		E145E16E2A82ABEB00B07E0B /* TrashFolderUseCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashFolderUseCase.swift; sourceTree = "<group>"; };
@@ -1246,6 +1248,7 @@
 			children = (
 				AAAD0D9F2CE12D71003F27BB /* GetFileOrFolderMetaWorkspaceUseCase.swift */,
 				AA825F972CF9049E0058B30A /* GetRemoteChangesUseCaseWorkspace.swift */,
+				AA40C3372AC37E5500A88B9F /* DeleteItemWorkspaceUseCase.swift */,
 			);
 			path = Workspaces;
 			sourceTree = "<group>";
@@ -1413,7 +1416,6 @@
 				E1581DCC2A9531B10051DD46 /* RenameFileUseCase.swift */,
 				E1581DDB2A9672910051DD46 /* MoveFileUseCase.swift */,
 				E1581DDF2A96835F0051DD46 /* DownloadFileUseCase.swift */,
-				E140C3352AC37E5500A88B9F /* DeleteFileUseCase.swift */,
 				E1B1C9262B0394C30003F001 /* UpdateFileContentUseCase.swift */,
 				E198B3962B0B696000598C16 /* UploadFileOrUpdateContentUseCase.swift */,
 			);
@@ -1434,6 +1436,7 @@
 			children = (
 				AAAD0D9E2CE12D5B003F27BB /* Workspaces */,
 				E1581DD92A9654930051DD46 /* GetFileOrFolderMetaUseCase.swift */,
+				E140C3352AC37E5500A88B9F /* DeleteItemUseCase.swift */,
 				E1CC52092A97DE85009DEEAA /* DeleteFileOrFolderUseCase.swift */,
 				E198D7DB2AA9E76900107753 /* GetRemoteChangesUseCase.swift */,
 				AAFF86C32FAB8895008466D1 /* CopyInternxtLinkUseCase.swift */,
@@ -2599,7 +2602,8 @@
 				AAF71A6A2CDF16C300476000 /* UploadFileOrUpdateContentWorkspaceUseCase.swift in Sources */,
 				E198D7DE2AA9EA0A00107753 /* Utils.swift in Sources */,
 				E1581DD72A9629790051DD46 /* Error.swift in Sources */,
-				E140C3362AC37E5500A88B9F /* DeleteFileUseCase.swift in Sources */,
+				E140C3362AC37E5500A88B9F /* DeleteItemUseCase.swift in Sources */,
+				AA40C3382AC37E5500A88B9F /* DeleteItemWorkspaceUseCase.swift in Sources */,
 				AAAD0DA42CE18678003F27BB /* TrashFileWorkspaceUseCase.swift in Sources */,
 				E145E1802A85235A00B07E0B /* UploadFileUseCase.swift in Sources */,
 				AACE1FE42CE1A7F50039ABF4 /* MoveFileWorkspaceUseCase.swift in Sources */,

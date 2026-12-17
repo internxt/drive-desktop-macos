@@ -56,10 +56,12 @@ struct CreateFolderUseCase {
 
                         
                         if let folder = folderResult.existentFolders.first(where: {
-                            $0.plainName == itemTemplate.filename && DriveItemStatus(rawValue: $0.status) == .exists
-                        }) {
+                            $0.plainName == itemTemplate.filename &&
+                            DriveItemStatus(rawValue: $0.status) == .exists &&
+                            $0.id != nil
+                        }), let folderId = folder.id {
                             completionHandler(FileProviderItem(
-                                identifier: NSFileProviderItemIdentifier(rawValue: String(folder.id ?? 0)),
+                                identifier: NSFileProviderItemIdentifier(rawValue: String(folderId)),
                                 filename: folder.plainName ?? itemTemplate.filename,
                                 parentId: itemTemplate.parentItemIdentifier,
                                 createdAt: Time.dateFromISOString(folder.createdAt) ?? Date(),
@@ -67,6 +69,34 @@ struct CreateFolderUseCase {
                                 itemExtension: nil,
                                 itemType: .folder
                             ), [], false, nil)
+                        } else if let collidingFolder = folderResult.existentFolders.first(where: {
+                            $0.plainName?.caseInsensitiveCompare(itemTemplate.filename) == .orderedSame &&
+                            DriveItemStatus(rawValue: $0.status) == .exists &&
+                            $0.id != nil
+                        }), let collidingFolderId = collidingFolder.id {
+                            let existingItem = FileProviderItem(
+                                identifier: NSFileProviderItemIdentifier(rawValue: String(collidingFolderId)),
+                                filename: collidingFolder.plainName ?? itemTemplate.filename,
+                                parentId: itemTemplate.parentItemIdentifier,
+                                createdAt: Time.dateFromISOString(collidingFolder.createdAt) ?? Date(),
+                                updatedAt: Time.dateFromISOString(collidingFolder.updatedAt) ?? Date(),
+                                itemExtension: nil,
+                                itemType: .folder
+                            )
+                            self.logger.warning("⚠️ Folder 409 case-insensitive collision for '\(itemTemplate.filename)' with existing '\(existingItem.filename)'")
+                            completionHandler(nil, [], false, NSError.fileProviderErrorForCollision(with: existingItem))
+                        } else {
+                            self.logger.error("❌ Folder 409 conflict for '\(itemTemplate.filename)' but no active matching folder was found (existentFolders: \(folderResult.existentFolders.count))")
+                            completionHandler(
+                                nil,
+                                [],
+                                false,
+                                NSError(
+                                    domain: NSFileProviderErrorDomain,
+                                    code: NSFileProviderError.cannotSynchronize.rawValue,
+                                    userInfo: [NSLocalizedDescriptionKey: "Folder already exists on server but could not be resolved"]
+                                )
+                            )
                         }
                         
                     } catch {

@@ -96,7 +96,9 @@ struct SettingsMenuView: View {
             
             do {
                 await authManager.logoutUser()
-                try authManager.signOut()
+                try await MainActor.run {
+                    try authManager.signOut(reason: .userInitiated)
+                }
             } catch {
                 error.reportToSentry()
             }

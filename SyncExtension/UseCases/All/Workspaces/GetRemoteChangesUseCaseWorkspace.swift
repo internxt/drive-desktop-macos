@@ -62,6 +62,7 @@ class GetRemoteChangesUseCaseWorkspace {
                 
                 observer.didUpdate(updatedFileProviderItems)
                 observer.didDeleteItems(withIdentifiers: deletedItemsIdentifiers)
+                FileProviderItemActionsManager().removeOfflineItems(identifiers: deletedItemsIdentifiers)
                 
                 // Build the new anchor
                 

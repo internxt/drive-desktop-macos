@@ -62,7 +62,7 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
         guard let user = authManager.user else {
             do {
                 logger.error("Cannot find user in auth manager, cannot initialize extension")
-                try authManager.signOut()
+                try authManager.signOut(reason: .sessionExpired)
             }catch {
                 logger.error("error to logout user \(error.localizedDescription)")
             }
@@ -168,7 +168,9 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
 
     
     func invalidate() {
-        fileProviderItemActions.clean()
+        // Do not clear offlineItems here: macOS calls invalidate() whenever the extension
+        // is recycled or temporarily disconnected. Clearing offlineItems would wipe the
+        // user's "Make Available Offline" state.
     }
 
     private var isUpdateRequired: Bool {
@@ -200,26 +202,13 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
         }
         
         do {
-            try authManager.signOut()
+            try authManager.signOut(reason: .sessionExpired)
            
         } catch {
             logger.error("❌ Failed to clear credentials: \(error)")
         }
         
-        Task {
-            do {
-                for domain in try await NSFileProviderManager.domains() {
-                    do {
-                        try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData)
-                    } catch {
-                        try? await NSFileProviderManager.remove(domain)
-                    }
-                    logger.info("✅ Domain '\(domain.displayName)' removed")
-                }
-            } catch {
-                logger.error("❌ Failed to remove domains: \(error)")
-            }
-        }
+        logger.info("🔌 SyncExtension: Session expired — preserving FileProvider domain (disconnect handled by main app)")
     }
     
     func refreshAuthTokensIfNeeded() -> Void {
@@ -615,23 +604,7 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
         }
         
         refreshAuthTokensIfNeeded()
-        if changedFields.contains(.extendedAttributes) {
-            logger.info("Checking extended attributes \(item.filename)")
-            let filename = item.filename as NSString
-            let item = FileProviderItem(
-                identifier: item.itemIdentifier,
-                filename: item.filename,
-                parentId: item.parentItemIdentifier,
-                createdAt: (item.creationDate ?? Date()) ?? Date(),
-                updatedAt: (item.contentModificationDate ?? Date()) ?? Date(),
-                itemExtension: filename.pathExtension,
-                itemType: item.contentType == .folder ? .folder : .file
-            )
-            completionHandler(item, [.parentItemIdentifier], false, nil)
-            
-            return Progress()
-        }
-        
+
         // Folder cases
         let folderHasBeenTrashed = changedFields.contains(.parentItemIdentifier) && item.parentItemIdentifier == .trashContainer && item.contentType == .folder
         let folderHasBeenRenamed = changedFields.contains(.filename) && item.contentType == .folder
@@ -644,6 +617,7 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
        
         // File and folder cases
         let contentHasChanged = changedFields.contains(.contents) && newContents != nil
+        let extendedAttributesHaveChanged = changedFields.contains(.extendedAttributes)
         let contentModificationDateHasChanged = changedFields.contains(.contentModificationDate)
         let lastUsedDateHasChanged = changedFields.contains(.lastUsedDate)
         
@@ -682,6 +656,16 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             if isWorkspaceDomain(){
                 guard let credentials = self.workspaceCredentials else {
                     logger.error("workspace credentials not set")
+                    completionHandler(
+                        nil,
+                        [],
+                        false,
+                        NSError(
+                            domain: NSFileProviderErrorDomain,
+                            code: NSFileProviderError.cannotSynchronize.rawValue,
+                            userInfo: [NSLocalizedDescriptionKey: "Workspace credentials not set"]
+                        )
+                    )
                     return Progress()
                 }
                 return RenameFileWorkspaceUseCase(user:user,item: item, changedFields: changedFields, completionHandler: completionHandler, workspaceCredentials: credentials).run()
@@ -763,6 +747,22 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             ).run()
         }
         
+        if extendedAttributesHaveChanged {
+            logger.info("Checking extended attributes \(item.filename)")
+            let filename = item.filename as NSString
+            let properItem = FileProviderItem(
+                identifier: item.itemIdentifier,
+                filename: item.filename,
+                parentId: item.parentItemIdentifier,
+                createdAt: (item.creationDate ?? Date()) ?? Date(),
+                updatedAt: (item.contentModificationDate ?? Date()) ?? Date(),
+                itemExtension: filename.pathExtension,
+                itemType: item.contentType == .folder ? .folder : .file
+            )
+            completionHandler(properItem, [], false, nil)
+            return Progress()
+        }
+
         if contentModificationDateHasChanged {
             logger.info("File content modification date has changed, let it pass")
             let filename = item.filename as NSString
@@ -806,11 +806,14 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             completionHandler(NSError(domain: NSFileProviderErrorDomain, code: NSFileProviderError.serverUnreachable.rawValue, userInfo: [NSLocalizedDescriptionKey: "Application update required"]))
             return Progress()
         }
-        return DeleteFileUseCase(identifier: identifier, completionHandler: completionHandler).run()
+        if isWorkspaceDomain() {
+            return DeleteItemWorkspaceUseCase(identifier: identifier, completionHandler: completionHandler).run()
+        }
+        return DeleteItemUseCase(identifier: identifier, completionHandler: completionHandler).run()
     }
     
     func enumerator(for containerItemIdentifier: NSFileProviderItemIdentifier, request: NSFileProviderRequest) throws -> NSFileProviderEnumerator {
-        return FileProviderEnumerator(user:user,enumeratedItemIdentifier: containerItemIdentifier, domain: domain, workspace: workspace)
+        return FileProviderEnumerator(user: user, enumeratedItemIdentifier: containerItemIdentifier, domain: domain, workspace: workspace, authManager: authManager)
     }
     
     func performAction(identifier actionIdentifier: NSFileProviderExtensionActionIdentifier, onItemsWithIdentifiers itemIdentifiers: [NSFileProviderItemIdentifier], completionHandler: @escaping (Error?) -> Void) -> Progress {

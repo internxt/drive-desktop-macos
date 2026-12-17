@@ -19,7 +19,22 @@ actor TokenRefreshCoordinator {
     static let shared = TokenRefreshCoordinator()
     private var activeRefreshTask: Task<String, Error>?
 
-    func refreshToken(using driveAPI: DriveAPI, config: ConfigLoader) async throws -> String {
+    func refreshToken(
+        using driveAPI: DriveAPI,
+        config: ConfigLoader,
+        deadlineSeconds: Int = AuthManager.defaultRefreshDeadlineSeconds
+    ) async throws -> String {
+        return try await refreshToken(config: config, deadlineSeconds: deadlineSeconds) { authToken in
+            let response = try await driveAPI.refreshTokens(currentAuthToken: authToken)
+            return response.newToken
+        }
+    }
+
+    func refreshToken(
+        config: ConfigLoader,
+        deadlineSeconds: Int = AuthManager.defaultRefreshDeadlineSeconds,
+        performRefresh: @escaping (String) async throws -> String
+    ) async throws -> String {
         if let existingTask = activeRefreshTask {
             return try await existingTask.value
         }
@@ -29,25 +44,20 @@ actor TokenRefreshCoordinator {
                 throw AuthError.AuthTokenNotInConfig
             }
 
-            if let check = try? AuthManager.checkNeedsRefresh(authToken: authToken), !check.needsRefresh {
+            if let check = try? AuthManager.checkNeedsRefresh(authToken: authToken, deadlineSeconds: deadlineSeconds),
+               !check.needsRefresh {
                 return authToken
             }
 
-            let newTokensResponse = try await driveAPI.refreshTokens(currentAuthToken: authToken)
-            try config.setAuthToken(authToken: newTokensResponse.newToken)
-            return newTokensResponse.newToken
+            let newToken = try await performRefresh(authToken)
+            try config.setAuthToken(authToken: newToken)
+            return newToken
         }
 
         self.activeRefreshTask = task
+        defer { self.activeRefreshTask = nil }
 
-        do {
-            let newToken = try await task.value
-            self.activeRefreshTask = nil
-            return newToken
-        } catch {
-            self.activeRefreshTask = nil
-            throw error
-        }
+        return try await task.value
     }
 }
 
@@ -58,14 +68,25 @@ class AuthManager: ObservableObject {
     @Published public var availableWorkspaces: [AvailableWorkspace]? = []
     @Published public var workspaceCredentials: WorkspaceCredentialsResponse? = nil
 
-    public let config = ConfigLoader()
+    public private(set) var lastSignOutReason: SignOutReason? = nil
+    public private(set) var lastSignedOutDomainIdentifiers: [String] = []
+
+    public static let defaultRefreshDeadlineSeconds = 14400
+    public let config: ConfigLoader
     public let cryptoUtils = CryptoUtils()
-    private let REFRESH_TOKEN_DEADLINE_SECONDS = 14400
-    init() {
+    private let REFRESH_TOKEN_DEADLINE_SECONDS = AuthManager.defaultRefreshDeadlineSeconds
+    private let tokenRefreshCoordinator: TokenRefreshCoordinator
+    init(
+        config: ConfigLoader = ConfigLoader(),
+        tokenRefreshCoordinator: TokenRefreshCoordinator = .shared
+    ) {
+        self.config = config
+        self.tokenRefreshCoordinator = tokenRefreshCoordinator
         self.isLoggedIn = checkIsLoggedIn()
         self.user = config.getUser()
         self.availableWorkspaces = config.getWorkspaces()
         self.workspaceCredentials = config.getWorkspaceCredentials()
+        self.lastSignOutReason = config.getLastSignOutReason()
     }
     
     public var mnemonic: String? {
@@ -138,7 +159,21 @@ class AuthManager: ObservableObject {
     }
     
     func refreshTokens() async throws {
-        _ = try await TokenRefreshCoordinator.shared.refreshToken(using: APIFactory.DriveNew, config: config)
+        _ = try await tokenRefreshCoordinator.refreshToken(
+            using: APIFactory.DriveNew,
+            config: config,
+            deadlineSeconds: REFRESH_TOKEN_DEADLINE_SECONDS
+        )
+    }
+
+    @discardableResult
+    func ensureFreshTokenIfNeeded() async throws -> Bool {
+        let checkResult = try needRefreshToken()
+        guard checkResult.needsRefresh else {
+            return false
+        }
+        try await refreshTokens()
+        return true
     }
     
     func storeAuthDetails(plainMnemonic: String, authToken: String,privateKey: String) throws {
@@ -150,19 +185,61 @@ class AuthManager: ObservableObject {
         self.logger.info("Auth details stored correctly, user is logged in")
     }
     
-    func signOut() throws {
-        
+    func completeSessionActivation(forUserUUID userUUID: String) {
+        if let previousUserUUID = config.getLastUserUUID(), previousUserUUID != userUUID {
+            config.clearOfflineItems()
+        }
+        config.setLastUserUUID(userUUID)
+        config.setSessionExpired(false)
+        config.clearLastSignOutReason()
+        lastSignOutReason = nil
+        lastSignedOutDomainIdentifiers = []
+    }
+
+    func signOut(reason: SignOutReason) throws {
+        let currentUserUUID = config.getUser()?.uuid ?? user?.uuid ?? config.getLastUserUUID()
+        let currentWorkspaceIds = (config.getWorkspaces() ?? availableWorkspaces ?? []).map { $0.workspaceUser.workspaceId }
+        var domainIds: [String] = []
+        if let currentUserUUID {
+            domainIds.append(currentUserUUID)
+        }
+        domainIds.append(contentsOf: currentWorkspaceIds)
+        lastSignedOutDomainIdentifiers = domainIds
+
         try config.removeAuthToken()
         config.removeLegacyAuthToken()
         try config.removeMnemonic()
-        try config.removeWorkspaces()
         try config.removeWorkspaceCredentials()
         try config.removeWorkspaceMnemonicInfo()
         try? config.removeMailBridgePassword()
-        try config.removeUser()
-        user = nil
-        isLoggedIn = false
-        self.logger.info("Auth details removed correctly, user is logged out")
+
+        switch reason {
+        case .sessionExpired:
+            if let currentUserUUID {
+                config.setLastUserUUID(currentUserUUID)
+            }
+            config.setLastSignOutReason(.sessionExpired)
+            config.setSessionExpired(true)
+            lastSignOutReason = .sessionExpired
+            workspaceCredentials = nil
+            user = nil
+            isLoggedIn = false
+            self.logger.info("Session expired: cleared sensitive credentials while preserving user metadata and offline items")
+
+        case .userInitiated, .accountSwitch:
+            try config.removeWorkspaces()
+            try config.removeUser()
+            config.clearLastUserUUID()
+            config.clearOfflineItems()
+            config.setSessionExpired(false)
+            config.setLastSignOutReason(reason)
+            lastSignOutReason = reason
+            user = nil
+            availableWorkspaces = []
+            workspaceCredentials = nil
+            isLoggedIn = false
+            self.logger.info("Auth details removed correctly (\(reason.rawValue)), user is logged out")
+        }
     }
     
     func handleSignInDeeplink(url: URL) throws -> Bool {
