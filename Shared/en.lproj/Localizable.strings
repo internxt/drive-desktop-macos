@@ -33,10 +33,12 @@
 // Issues window — tabs
 "ISSUES_TAB_SYNC"    = "Sync";
 "ISSUES_TAB_BACKUPS" = "Backups";
+"ISSUES_TAB_VPN"     = "VPN";
 
 // Issues window — empty state
-"ISSUES_EMPTY_TITLE"    = "There are no issues";
-"ISSUES_EMPTY_SUBTITLE" = "Any failed file operations will appear here.";
+"ISSUES_EMPTY_TITLE"        = "There are no issues";
+"ISSUES_EMPTY_SUBTITLE"     = "Any failed file operations will appear here.";
+"ISSUES_EMPTY_VPN_SUBTITLE" = "Unexpected VPN disconnections will appear here.";
 
 // Issues window — actions
 "ISSUES_CLEAR_ALL" = "Clear all";
@@ -323,7 +325,7 @@
 
 // Mail Bridge
 "MAIL_BRIDGE_CHECKING_AVAILABILITY" = "Checking feature availability...";
-"SETTINGS_TAB_MAIL_BRIDGE_TITLE" = "Mail Bridge";
+"SETTINGS_TAB_MAIL_BRIDGE_TITLE" = "Bridge";
 "WIDGET_SETTINGS_MAIL_BRIDGE_OPTION" = "Mail Bridge";
 "WIDGET_SETTINGS_VPN_OPTION" = "VPN";
 "MAIL_BRIDGE_LOCKED_TITLE" = "Mail Bridge is part of Ultimate";
@@ -399,6 +401,7 @@
 "UPDATE_REQUIRED_BUTTON" = "Update now";
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Update Required";
 "WIDGET_UPDATE_REQUIRED_BODY" = "Synchronization is paused. Please update Internxt to resume normal operations.";
+"MENU_BAR_VPN_DISCONNECTED" = "Internxt VPN disconnected";
 "WIDGET_DEPRECATED_TITLE" = "Update Recommended";
 "WIDGET_DEPRECATED_BODY_%@" = "This version of Internxt Drive will stop working on %@. Please update to avoid interruptions.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "This version of Internxt Drive is deprecated. Please update to avoid interruptions.";
@@ -445,5 +448,7 @@
 "VPN_ERROR_ZONE_NOT_PERMITTED_DESCRIPTION" = "Choose another location or upgrade your plan to use it.";
 "VPN_ERROR_PROXY_UNREACHABLE_TITLE" = "Couldn't reach the VPN server";
 "VPN_ERROR_PROXY_UNREACHABLE_DESCRIPTION" = "Check your internet connection and try again in a few minutes.";
+"VPN_ERROR_CONNECTION_LOST_TITLE" = "The VPN disconnected unexpectedly";
+"VPN_ERROR_CONNECTION_LOST_DESCRIPTION" = "Your connection is no longer protected. Try connecting again.";
 "VPN_ERROR_UNKNOWN_TITLE" = "The VPN stopped working";
 "VPN_ERROR_UNKNOWN_DESCRIPTION" = "Something went wrong. Try again, and contact support if it keeps happening.";

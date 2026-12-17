@@ -62,6 +62,7 @@ protocol VPNTunnel: AnyObject {
     var onFailure: ((VPNTunnelFailure) -> Void)? { get set }
 
     func load() async
+    func lastDisconnectError() async -> Error?
     func prepare(_ session: VPNSession, onNeedsApproval: @escaping @MainActor () -> Void) async throws
     func start(_ session: VPNSession) throws
     func update(_ session: VPNSession)
@@ -129,6 +130,13 @@ final class SystemVPNTunnel: VPNTunnel {
             openAppLink(sending: session)
         } else {
             send(session)
+        }
+    }
+
+    func lastDisconnectError() async -> Error? {
+        guard let connection = manager?.connection else { return nil }
+        return await withCheckedContinuation { continuation in
+            connection.fetchLastDisconnectError { continuation.resume(returning: $0) }
         }
     }
 

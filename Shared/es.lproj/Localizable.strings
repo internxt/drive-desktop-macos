@@ -33,10 +33,12 @@
 // Issues window — tabs
 "ISSUES_TAB_SYNC"    = "Sincronización";
 "ISSUES_TAB_BACKUPS" = "Copias de seguridad";
+"ISSUES_TAB_VPN"     = "VPN";
 
 // Issues window — empty state
-"ISSUES_EMPTY_TITLE"    = "No hay problemas";
-"ISSUES_EMPTY_SUBTITLE" = "Las operaciones de archivo fallidas aparecerán aquí.";
+"ISSUES_EMPTY_TITLE"        = "No hay problemas";
+"ISSUES_EMPTY_SUBTITLE"     = "Las operaciones de archivo fallidas aparecerán aquí.";
+"ISSUES_EMPTY_VPN_SUBTITLE" = "Aquí aparecerán las desconexiones inesperadas de la VPN.";
 
 // Issues window — actions
 "ISSUES_CLEAR_ALL" = "Borrar todo";
@@ -324,7 +326,7 @@
 
 // Mail Bridge
 "MAIL_BRIDGE_CHECKING_AVAILABILITY" = "Comprobando disponibilidad de la función...";
-"SETTINGS_TAB_MAIL_BRIDGE_TITLE" = "Mail Bridge";
+"SETTINGS_TAB_MAIL_BRIDGE_TITLE" = "Bridge";
 "WIDGET_SETTINGS_MAIL_BRIDGE_OPTION" = "Mail Bridge";
 "WIDGET_SETTINGS_VPN_OPTION" = "VPN";
 "MAIL_BRIDGE_LOCKED_TITLE" = "Mail Bridge forma parte de Ultimate";
@@ -400,6 +402,7 @@
 "UPDATE_REQUIRED_BUTTON" = "Actualizar ahora";
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Actualización requerida";
 "WIDGET_UPDATE_REQUIRED_BODY" = "La sincronización está pausada. Actualiza Internxt para reanudar las operaciones normales.";
+"MENU_BAR_VPN_DISCONNECTED" = "VPN de Internxt desconectada";
 "WIDGET_DEPRECATED_TITLE" = "Actualización recomendada";
 "WIDGET_DEPRECATED_BODY_%@" = "Esta versión de Internxt Drive dejará de funcionar el %@. Actualiza para evitar interrupciones.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "Esta versión de Internxt Drive quedará obsoleta pronto. Actualiza para evitar interrupciones.";
@@ -446,5 +449,7 @@
 "VPN_ERROR_ZONE_NOT_PERMITTED_DESCRIPTION" = "Elige otra ubicación o mejora tu plan para usarla.";
 "VPN_ERROR_PROXY_UNREACHABLE_TITLE" = "No se ha podido contactar con el servidor de la VPN";
 "VPN_ERROR_PROXY_UNREACHABLE_DESCRIPTION" = "Comprueba tu conexión a internet y vuelve a intentarlo en unos minutos.";
+"VPN_ERROR_CONNECTION_LOST_TITLE" = "La VPN se ha desconectado inesperadamente";
+"VPN_ERROR_CONNECTION_LOST_DESCRIPTION" = "Tu conexión ya no está protegida. Vuelve a conectarte.";
 "VPN_ERROR_UNKNOWN_TITLE" = "La VPN ha dejado de funcionar";
 "VPN_ERROR_UNKNOWN_DESCRIPTION" = "Algo ha fallado. Inténtalo de nuevo y contacta con soporte si sigue pasando.";
