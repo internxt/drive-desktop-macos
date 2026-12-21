@@ -20,6 +20,7 @@ import UserNotifications
 extension AppDelegate: NSPopoverDelegate {
     func popoverWillShow(_ notification: Notification) {
         globalUIManager.setWidgetIsOpen(true)
+        Task { await notificationsManager.refreshBadge() }
     }
     
     func popoverWillClose(_ notification: Notification) {
