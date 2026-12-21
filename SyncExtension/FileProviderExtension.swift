@@ -201,6 +201,10 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             }
         }
         
+        Task {
+            await ThumbnailCache.shared.clear()
+        }
+
         do {
             try authManager.signOut(reason: .sessionExpired)
            

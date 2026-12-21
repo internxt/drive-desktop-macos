@@ -300,6 +300,22 @@ struct UploadFileUseCase {
                 type: fileExtension,
                 fileUuid: fileUuid)
             )
+
+            await ThumbnailCache.shared.storeMetadata(
+                fileUuid: fileUuid,
+                metadata: .available(ThumbnailReference(
+                    bucketId: uploadFileResult.bucket,
+                    bucketFile: uploadFileResult.id
+                )),
+                userUuid: user.uuid
+            )
+            if let thumbnailBytes = try? Data(contentsOf: thumbnailGenerationResult.url) {
+                await ThumbnailCache.shared.storeImageData(
+                    thumbnailBytes,
+                    for: fileUuid,
+                    userUuid: user.uuid
+                )
+            }
             
             return createdThumbnail
                                  

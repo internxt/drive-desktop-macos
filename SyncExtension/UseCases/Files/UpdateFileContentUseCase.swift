@@ -146,6 +146,7 @@ struct UpdateFileContentUseCase {
                             
                 
                 _ = try await driveNewAPI.replaceFileId(fileUuid: existingFile.uuid, newFileId: uploadFileId, newSize: uploadSize)
+                await ThumbnailCache.shared.invalidate(fileUuid: existingFile.uuid, userUuid: user.uuid)
                 
                 let fileProviderItem = FileProviderItem(
                     identifier: NSFileProviderItemIdentifier(rawValue: String(existingFile.uuid)),
