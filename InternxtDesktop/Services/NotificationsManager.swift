@@ -12,16 +12,19 @@ import AppKit
 class NotificationsManager: NSObject, ObservableObject {
     
     static let shared = NotificationsManager()
+    private let notificationCenter = UNUserNotificationCenter.current()
+    @MainActor private var handledIdentifiers: Set<String> = []
     
     private override init() {
         super.init()
         setupNotificationDelegate()
         setupNotificationCategories()
+        Task { await refreshBadge() }
     }
     
     
     private func setupNotificationDelegate() {
-        UNUserNotificationCenter.current().delegate = self
+        notificationCenter.delegate = self
     }
     
     private func setupNotificationCategories() {
@@ -41,15 +44,29 @@ class NotificationsManager: NSObject, ObservableObject {
             identifier: "GENERAL_NOTIFICATION",
             actions: [openAction, dismissAction],
             intentIdentifiers: [],
-            options: []
+            options: [.customDismissAction]
         )
         
-        UNUserNotificationCenter.current().setNotificationCategories([category])
+        notificationCenter.setNotificationCategories([category])
+    }
+    
+    @MainActor
+    func refreshBadge() async {
+        let delivered = await notificationCenter.deliveredNotifications().map(\.request.identifier)
+        handledIdentifiers.formIntersection(delivered)
+        let remaining = delivered.count - handledIdentifiers.count
+        NSApp.dockTile.badgeLabel = remaining > 0 ? "\(remaining)" : nil
+    }
+    
+    @MainActor
+    private func markAsHandled(_ identifier: String) async {
+        handledIdentifiers.insert(identifier)
+        await refreshBadge()
     }
     
     
     func getNotifications() async {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        let settings = await notificationCenter.notificationSettings()
         
         if settings.authorizationStatus == .notDetermined {
             await requestPermission()
@@ -59,10 +76,13 @@ class NotificationsManager: NSObject, ObservableObject {
             let notifications = try await APIFactory.GatewayAPI.getNotifications(debug: true)
             
             
-            for (_, notification) in notifications.enumerated() {
+            let alreadyDelivered = await notificationCenter.deliveredNotifications().count
+            
+            for (index, notification) in notifications.enumerated() {
                 sendNotificationWithActions(
                     title: "New Notification",
                     body: notification.message,
+                    badge: alreadyDelivered + index + 1,
                     urlString: notification.link,
                     delay: 1
                 )
@@ -76,7 +96,7 @@ class NotificationsManager: NSObject, ObservableObject {
     
     private func requestPermission() async {
         do {
-            let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+            let granted = try await notificationCenter.requestAuthorization(options: [.alert, .sound, .badge])
             if granted {
                 appLogger.info("✅ Permissions allowed")
             } else {
@@ -92,6 +112,7 @@ class NotificationsManager: NSObject, ObservableObject {
         title: String,
         subtitle: String = "",
         body: String,
+        badge: Int,
         urlString: String? = nil,
         delay: TimeInterval = 1,
         userInfo: [String: Any] = [:]
@@ -101,7 +122,7 @@ class NotificationsManager: NSObject, ObservableObject {
         content.subtitle = subtitle
         content.body = body
         content.sound = .default
-        content.badge = 1
+        content.badge = NSNumber(value: badge)
         content.categoryIdentifier = "GENERAL_NOTIFICATION"
         
         var finalUserInfo = userInfo
@@ -117,7 +138,7 @@ class NotificationsManager: NSObject, ObservableObject {
             trigger: trigger
         )
         
-        UNUserNotificationCenter.current().add(request) { error in
+        notificationCenter.add(request) { error in
             if let error = error {
                 appLogger.info("❌ Error sending notification: \(error.localizedDescription)")
             } else {
@@ -156,13 +177,16 @@ extension NotificationsManager: UNUserNotificationCenterDelegate {
             
             NSApp.activate(ignoringOtherApps: true)
             
-        case "DISMISS_ACTION":
+        case "DISMISS_ACTION", UNNotificationDismissActionIdentifier:
             appLogger.info("❌ Notification dismissed")
             
         default:
             break
         }
         
+        let handledIdentifier = response.notification.request.identifier
+        center.removeDeliveredNotifications(withIdentifiers: [handledIdentifier])
+        Task { await markAsHandled(handledIdentifier) }
         completionHandler()
     }
     
@@ -171,6 +195,6 @@ extension NotificationsManager: UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler([.banner, .sound, .badge])
+        completionHandler([.banner, .list, .sound, .badge])
     }
 }
