@@ -11,6 +11,23 @@ final class ThumbnailsTests: XCTestCase {
 
     // MARK: - Helpers
 
+    private final class MutableClock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var current: Date
+
+        init(_ start: Date = Date(timeIntervalSince1970: 1_700_000_000)) {
+            self.current = start
+        }
+
+        func now() -> Date {
+            lock.withLock { current }
+        }
+
+        func advance(by seconds: TimeInterval) {
+            lock.withLock { current = current.addingTimeInterval(seconds) }
+        }
+    }
+
     private actor AsyncGate {
         private var isOpen = false
         private var continuations: [CheckedContinuation<Void, Never>] = []
@@ -162,6 +179,209 @@ final class ThumbnailsTests: XCTestCase {
         let orphanedAfter = await cache.orphanedDownloadCount(for: "file-orphan")
         XCTAssertNil(cachedAfter)
         XCTAssertEqual(orphanedAfter, 0)
+    }
+
+    func test_cacheMetadataExpiresAccordingToAvailableAndMissingTTLs() async {
+        let clock = MutableClock()
+        let cache = ThumbnailCache(
+            availableMetadataTTL: 600,
+            missingMetadataTTL: 60,
+            nowProvider: { clock.now() }
+        )
+        let ref = ThumbnailReference(bucketId: "b", bucketFile: "f")
+
+        await cache.storeMetadata(fileUuid: "with-thumb", metadata: .available(ref), userUuid: "user-1")
+        await cache.storeMetadata(fileUuid: "without-thumb", metadata: .missing, userUuid: "user-1")
+
+        clock.advance(by: 61)
+        let missingAfter61s = await cache.metadata(for: "without-thumb", userUuid: "user-1")
+        let availableAfter61s = await cache.metadata(for: "with-thumb", userUuid: "user-1")
+        XCTAssertNil(missingAfter61s)
+        XCTAssertEqual(availableAfter61s, .available(ref))
+
+        clock.advance(by: 600)
+        let availableAfter661s = await cache.metadata(for: "with-thumb", userUuid: "user-1")
+        XCTAssertNil(availableAfter661s)
+    }
+
+    func test_cacheImageBytesEvictsLeastRecentlyUsedByByteBudget() async {
+        let cache = ThumbnailCache(maxImageEntries: 10, maxImageBytes: 10)
+        let dataA = Data(repeating: 0x0A, count: 4)
+        let dataB = Data(repeating: 0x0B, count: 4)
+        let dataC = Data(repeating: 0x0C, count: 4)
+
+        await cache.storeImageData(dataA, for: "a", userUuid: "user-1")
+        await cache.storeImageData(dataB, for: "b", userUuid: "user-1")
+        let hitA = await cache.imageData(for: "a", userUuid: "user-1")
+        XCTAssertEqual(hitA, dataA)
+
+        await cache.storeImageData(dataC, for: "c", userUuid: "user-1")
+
+        let remainingA = await cache.imageData(for: "a", userUuid: "user-1")
+        let remainingB = await cache.imageData(for: "b", userUuid: "user-1")
+        let remainingC = await cache.imageData(for: "c", userUuid: "user-1")
+        XCTAssertEqual(remainingA, dataA)
+        XCTAssertNil(remainingB)
+        XCTAssertEqual(remainingC, dataC)
+    }
+
+    func test_cacheDeduplicatesConcurrentFolderLoadsAndRetriesAfterFailure() async {
+        let cache = ThumbnailCache()
+        let gate = AsyncGate()
+        let loadCalls = Counter()
+
+        let failOutcome = await cache.loadFolderIfNeeded(folderUuid: "folder-err", userUuid: "user-1") {
+            _ = await loadCalls.increment()
+            return .failed(URLError(.timedOut))
+        }
+        if case .failed = failOutcome {} else {
+            XCTFail("Expected .failed outcome")
+        }
+
+        let retryOutcome = await cache.loadFolderIfNeeded(folderUuid: "folder-err", userUuid: "user-1") {
+            _ = await loadCalls.increment()
+            return .loaded(wasComplete: true)
+        }
+        if case .loaded(let complete) = retryOutcome {
+            XCTAssertTrue(complete)
+        } else {
+            XCTFail("Expected .loaded outcome")
+        }
+        let callsAfterRetry = await loadCalls.value
+        XCTAssertEqual(callsAfterRetry, 2)
+
+        let dedupCalls = Counter()
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<8 {
+                group.addTask {
+                    _ = await cache.loadFolderIfNeeded(folderUuid: "folder-ok", userUuid: "user-1") {
+                        _ = await dedupCalls.increment()
+                        await gate.wait()
+                        return .loaded(wasComplete: true)
+                    }
+                }
+            }
+            await waitUntil { await dedupCalls.value == 1 }
+            await gate.open()
+        }
+
+        let totalDedupCalls = await dedupCalls.value
+        XCTAssertEqual(totalDedupCalls, 1)
+    }
+
+    func test_cacheDeduplicatesConcurrentDownloadsAndInvalidatesCleanly() async {
+        let cache = ThumbnailCache()
+        let gate = AsyncGate()
+        let downloadCalls = Counter()
+        let expected = Data([1, 2, 3, 4])
+
+        let results: [ThumbnailDownloadOutcome] = await withTaskGroup(of: ThumbnailDownloadOutcome.self) { group in
+            for _ in 0..<6 {
+                group.addTask {
+                    await cache.downloadIfNeeded(fileUuid: "file-1", userUuid: "user-1") {
+                        _ = await downloadCalls.increment()
+                        await gate.wait()
+                        return .data(expected)
+                    }
+                }
+            }
+            await waitUntil { await downloadCalls.value == 1 }
+            await gate.open()
+
+            var collected: [ThumbnailDownloadOutcome] = []
+            for await item in group {
+                collected.append(item)
+            }
+            return collected
+        }
+
+        let totalCalls = await downloadCalls.value
+        XCTAssertEqual(totalCalls, 1)
+        XCTAssertEqual(results.count, 6)
+        XCTAssertTrue(results.allSatisfy {
+            if case .data(let bytes) = $0 { return bytes == expected }
+            return false
+        })
+
+        await cache.invalidate(fileUuid: "file-1", userUuid: "user-1")
+        let afterInvalidate = await cache.imageData(for: "file-1", userUuid: "user-1")
+        XCTAssertNil(afterInvalidate)
+    }
+
+    func test_cacheInvalidateDuringInFlightDownloadPreventsStaleWrite() async {
+        let cache = ThumbnailCache()
+        let startedGate = AsyncGate()
+        let finishGate = AsyncGate()
+        let staleBytes = Data([0x01, 0x02])
+
+        let downloadTask = Task {
+            await cache.downloadIfNeeded(fileUuid: "file-stale", userUuid: "user-1") {
+                await startedGate.open()
+                await finishGate.wait()
+                return .data(staleBytes)
+            }
+        }
+
+        await startedGate.wait()
+        await cache.invalidate(fileUuid: "file-stale", userUuid: "user-1")
+        await finishGate.open()
+        let outcome = await downloadTask.value
+
+        if case .data = outcome {
+            XCTFail("Invalidated download should not resolve as valid data")
+        }
+        let cachedAfter = await cache.imageData(for: "file-stale", userUuid: "user-1")
+        XCTAssertNil(cachedAfter)
+    }
+
+    func test_cacheSessionGenerationProtectsAgainstABASwitch() async {
+        let cache = ThumbnailCache()
+        let firstAStarted = AsyncGate()
+        let firstARelease = AsyncGate()
+        let staleBytes = Data([0xAA])
+        let freshBytes = Data([0xBB])
+
+        let firstATask = Task {
+            await cache.downloadIfNeeded(fileUuid: "same-file", userUuid: "user-A") {
+                await firstAStarted.open()
+                await firstARelease.wait()
+                return .data(staleBytes)
+            }
+        }
+
+        await firstAStarted.wait()
+        _ = await cache.metadata(for: "same-file", userUuid: "user-B")
+        await cache.storeImageData(freshBytes, for: "same-file", userUuid: "user-A")
+
+        await firstARelease.open()
+        _ = await firstATask.value
+
+        let currentBytes = await cache.imageData(for: "same-file", userUuid: "user-A")
+        XCTAssertEqual(currentBytes, freshBytes)
+    }
+
+    func test_cacheRetainsCompletedBytesWhenWaitersCancelWithoutInvalidation() async {
+        let cache = ThumbnailCache()
+        let startedGate = AsyncGate()
+        let releaseGate = AsyncGate()
+        let validBytes = Data([0xFF, 0xD8, 0x55, 0xFF, 0xD9])
+
+        let downloadTask = Task {
+            await cache.downloadIfNeeded(fileUuid: "file-scroll-cancel", userUuid: "user-1") {
+                await startedGate.open()
+                await releaseGate.wait()
+                return .data(validBytes)
+            }
+        }
+
+        await startedGate.wait()
+        downloadTask.cancel()
+        await waitUntil { await cache.downloadWaiterCount(for: "file-scroll-cancel") == 0 }
+        await releaseGate.open()
+        _ = await downloadTask.value
+
+        let cachedAfter = await cache.imageData(for: "file-scroll-cancel", userUuid: "user-1")
+        XCTAssertEqual(cachedAfter, validBytes)
     }
 
     // MARK: - Core FetchThumbnailsUseCase Tests
