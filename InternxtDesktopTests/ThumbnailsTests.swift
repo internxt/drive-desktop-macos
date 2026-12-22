@@ -74,11 +74,16 @@ final class ThumbnailsTests: XCTestCase {
         var folderByFileUuid: [String: String] = [:]
         var pagesByFolderAndCursor: [String: [String: ThumbnailFolderPage]] = [:]
         var bytesByBucketFile: [String: Data] = [:]
+        var permanentMissingBucketFiles: Set<String> = []
+        var resolveError: Error?
+        var resolveErrorByFileUuid: [String: Error] = [:]
         var downloadErrorByBucketFile: [String: Error] = [:]
         var transientErrorsOnceByBucketFile: [String: Error] = [:]
         var downloadGate: AsyncGate?
         var downloadGateByBucketFile: [String: AsyncGate] = [:]
         var downloadStartedGateByBucketFile: [String: AsyncGate] = [:]
+        var resolveGate: AsyncGate?
+        var resolveGateByFileUuid: [String: AsyncGate] = [:]
         var downloadDelayNanoseconds: UInt64 = 0
 
         private(set) var resolveFolderCalls = 0
@@ -96,7 +101,12 @@ final class ThumbnailsTests: XCTestCase {
             downloadGate: AsyncGate? = nil,
             downloadGateByBucketFile: [String: AsyncGate] = [:],
             downloadStartedGateByBucketFile: [String: AsyncGate] = [:],
-            downloadDelayNanoseconds: UInt64 = 0
+            downloadDelayNanoseconds: UInt64 = 0,
+            permanentMissingBucketFiles: Set<String> = [],
+            resolveError: Error? = nil,
+            resolveErrorByFileUuid: [String: Error] = [:],
+            resolveGate: AsyncGate? = nil,
+            resolveGateByFileUuid: [String: AsyncGate] = [:]
         ) {
             self.folderByFileUuid = folderByFileUuid
             self.pagesByFolderAndCursor = pagesByFolderAndCursor
@@ -107,6 +117,11 @@ final class ThumbnailsTests: XCTestCase {
             self.downloadGateByBucketFile = downloadGateByBucketFile
             self.downloadStartedGateByBucketFile = downloadStartedGateByBucketFile
             self.downloadDelayNanoseconds = downloadDelayNanoseconds
+            self.permanentMissingBucketFiles = permanentMissingBucketFiles
+            self.resolveError = resolveError
+            self.resolveErrorByFileUuid = resolveErrorByFileUuid
+            self.resolveGate = resolveGate
+            self.resolveGateByFileUuid = resolveGateByFileUuid
         }
 
         func setPages(for folderUuid: String, pages: [String: ThumbnailFolderPage]) {
@@ -115,6 +130,17 @@ final class ThumbnailsTests: XCTestCase {
 
         func resolveFolderUuid(forFileUuid fileUuid: String) async throws -> String? {
             resolveFolderCalls += 1
+            if let fileGate = resolveGateByFileUuid[fileUuid] {
+                await fileGate.wait()
+            } else if let resolveGate {
+                await resolveGate.wait()
+            }
+            if let fileError = resolveErrorByFileUuid[fileUuid] {
+                throw fileError
+            }
+            if let resolveError {
+                throw resolveError
+            }
             return folderByFileUuid[fileUuid]
         }
 
@@ -141,6 +167,9 @@ final class ThumbnailsTests: XCTestCase {
                 try await Task.sleep(nanoseconds: downloadDelayNanoseconds)
             }
             try Task.checkCancellation()
+            if permanentMissingBucketFiles.contains(bucketFile) {
+                return nil
+            }
             if let onceError = transientErrorsOnceByBucketFile.removeValue(forKey: bucketFile) {
                 throw onceError
             }
