@@ -28,6 +28,10 @@ class FeaturesService: ObservableObject {
     @Published var mailEnabled: Bool = false
     @Published var vpnEnabled: Bool = false
     @Published var isLoading: Bool = false
+    
+    private let planUpdatePollingInterval: UInt64 = 5_000_000_000
+    private let planUpdatePollingAttempts = 6
+    private var planUpdatePolling: Task<Void, Never>?
    
     
     private init() {
@@ -71,6 +75,23 @@ class FeaturesService: ObservableObject {
                 logger.info("Payment info not found (404), disabling all features and clearing cache")
             }
         }
+    }
+    
+    @MainActor
+    func pollUntilFeaturesChange() {
+        planUpdatePolling?.cancel()
+        let previousFeatures = enabledFeatures
+        planUpdatePolling = Task { @MainActor in
+            for _ in 0..<planUpdatePollingAttempts {
+                await fetchFeaturesStatus()
+                if Task.isCancelled || enabledFeatures != previousFeatures { return }
+                try? await Task.sleep(nanoseconds: planUpdatePollingInterval)
+            }
+        }
+    }
+    
+    private var enabledFeatures: [Bool] {
+        [backupEnabled, antivirusEnabled, cleanerEnabled, mailEnabled, vpnEnabled]
     }
     
     var backupState: BackupState {

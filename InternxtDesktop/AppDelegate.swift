@@ -314,15 +314,12 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
             case "WORKSPACE_LEFT":
                 self.logger.info("Workspace LEFT Event Received")
                 await workspaceLeft()
+            case "PLAN_UPDATED":
+                self.logger.info("Plan Updated Event Received")
+                await FeaturesService.shared.pollUntilFeaturesChange()
+                await self.usageManager.updateUsage()
             default:
-                self.logger.info("Update Info Event Received")
-                await withTaskGroup(of: Void.self) { group in
-                    group.addTask { await FeaturesService.shared.fetchFeaturesStatus() }
-                    group.addTask { await self.usageManager.updateUsage() }
-                    group.addTask { await self.antivirusManager.fetchAntivirusStatus() }
-                    group.addTask { await self.backupsService.fetchBackupStatus()}
-                    
-                }
+                self.logger.info("Unknown push event received: \(event)")
             }
             completion()
         }

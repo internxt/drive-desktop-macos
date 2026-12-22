@@ -20,6 +20,8 @@ class ScheduledBackupManager : ObservableObject{
     private let NEXT_SCHEDULED_BACKUP_KEY = "INTERNXT_NEXT_SCHEDULED_BACKUP_KEY"
     private var sleepObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
+    private var backupFeatureObservation: Task<Void, Never>?
+    private var isBackupEnabled: Bool { FeaturesService.shared.backupEnabled }
     
     @Published var backupError: String = ""
     @Published var nextBackupTime: String = ""
@@ -27,10 +29,12 @@ class ScheduledBackupManager : ObservableObject{
     init(backupsService: BackupsService) {
         self.backupsService = backupsService
         setupSleepWakeNotifications()
+        observeBackupFeature()
     }
     
     deinit {
         removeSleepWakeNotifications()
+        backupFeatureObservation?.cancel()
     }
     
     
@@ -61,6 +65,28 @@ class ScheduledBackupManager : ObservableObject{
         }
     }
     
+    private func observeBackupFeature() {
+        backupFeatureObservation = Task { @MainActor [weak self] in
+            let changes = FeaturesService.shared.$backupEnabled.dropFirst().removeDuplicates().values
+            for await isEnabled in changes {
+                self?.handleBackupFeatureChange(isEnabled: isEnabled)
+            }
+        }
+    }
+    
+    @MainActor
+    private func handleBackupFeatureChange(isEnabled: Bool) {
+        if isEnabled {
+            resumeBackupScheduler()
+        } else {
+            cancelScheduledBackups()
+            if backupsService.backupUploadStatus == .InProgress {
+                try? backupsService.stopBackupUpload()
+            }
+        }
+        backupsService.fetchBackupStatus()
+    }
+    
     private func handleSystemSleep() {
         stopAllTimers()
     }
@@ -70,7 +96,8 @@ class ScheduledBackupManager : ObservableObject{
     }
     
     func resumeBackupScheduler() {
-        guard let rawValue = userDefaults.string(forKey: BACKUP_FREQUENCY_KEY),
+        guard isBackupEnabled,
+              let rawValue = userDefaults.string(forKey: BACKUP_FREQUENCY_KEY),
               let frequency = BackupFrequencyEnum(rawValue: rawValue),
               frequency != .manually else {
             return
@@ -181,6 +208,7 @@ class ScheduledBackupManager : ObservableObject{
         Task.detached { [weak self] in
             guard let self = self else { return }
             
+            guard self.isBackupEnabled else { return }
             
             if await MainActor.run(body: { self.backupsService.backupUploadStatus }) == .InProgress {
                 await self.scheduleNextBackupAfterCompletion()
@@ -213,7 +241,8 @@ class ScheduledBackupManager : ObservableObject{
     }
     
     private func scheduleNextBackupAfterCompletion() async {
-        guard let lastBackupTime = userDefaults.object(forKey: LAST_BACKUP_TIME_KEY) as? Date,
+        guard isBackupEnabled,
+              let lastBackupTime = userDefaults.object(forKey: LAST_BACKUP_TIME_KEY) as? Date,
               let rawValue = userDefaults.string(forKey: BACKUP_FREQUENCY_KEY),
               let frequency = BackupFrequencyEnum(rawValue: rawValue),
               frequency != .manually else {

@@ -888,7 +888,7 @@ class BackupsService: ObservableObject {
     }
 
     @MainActor
-    func fetchBackupStatus() async {
+    func fetchBackupStatus() {
         self.currentBackupState = FeaturesService.shared.backupState
         
         if !FeaturesService.shared.backupEnabled {
