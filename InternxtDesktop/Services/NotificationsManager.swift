@@ -13,6 +13,7 @@ class NotificationsManager: NSObject, ObservableObject {
     
     static let shared = NotificationsManager()
     private let notificationCenter = UNUserNotificationCenter.current()
+    @MainActor private var handledIdentifiers: Set<String> = []
     
     private override init() {
         super.init()
@@ -51,8 +52,16 @@ class NotificationsManager: NSObject, ObservableObject {
     
     @MainActor
     func refreshBadge() async {
-        let delivered = await notificationCenter.deliveredNotifications()
-        NSApp.dockTile.badgeLabel = delivered.isEmpty ? nil : "\(delivered.count)"
+        let delivered = await notificationCenter.deliveredNotifications().map(\.request.identifier)
+        handledIdentifiers.formIntersection(delivered)
+        let remaining = delivered.count - handledIdentifiers.count
+        NSApp.dockTile.badgeLabel = remaining > 0 ? "\(remaining)" : nil
+    }
+    
+    @MainActor
+    private func markAsHandled(_ identifier: String) async {
+        handledIdentifiers.insert(identifier)
+        await refreshBadge()
     }
     
     
@@ -175,8 +184,9 @@ extension NotificationsManager: UNUserNotificationCenterDelegate {
             break
         }
         
-        center.removeDeliveredNotifications(withIdentifiers: [response.notification.request.identifier])
-        Task { await refreshBadge() }
+        let handledIdentifier = response.notification.request.identifier
+        center.removeDeliveredNotifications(withIdentifiers: [handledIdentifier])
+        Task { await markAsHandled(handledIdentifier) }
         completionHandler()
     }
     
