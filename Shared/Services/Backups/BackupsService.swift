@@ -37,6 +37,7 @@ enum BackupError: Error {
     case invalidDownloadURL
     case missingNetworkAuth
     case storageFull
+    case featureNotEnabled
 }
 
 enum BackupDevicesFetchingStatus {
@@ -514,6 +515,11 @@ class BackupsService: ObservableObject {
     }
 
     func startBackup(onProgress: @escaping (Double) -> Void) async throws {
+        guard FeaturesService.shared.backupEnabled else {
+            logger.error("Backups are not enabled for this user, cannot start one.")
+            throw BackupError.featureNotEnabled
+        }
+        
         logger.info("Backup started")
         logger.info("Going to backup folders \(self.foldersToBackup)")
         

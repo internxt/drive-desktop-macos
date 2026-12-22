@@ -29,7 +29,6 @@ class ScheduledBackupManager : ObservableObject{
     init(backupsService: BackupsService) {
         self.backupsService = backupsService
         setupSleepWakeNotifications()
-        observeBackupFeature()
     }
     
     deinit {
@@ -65,17 +64,24 @@ class ScheduledBackupManager : ObservableObject{
         }
     }
     
-    private func observeBackupFeature() {
+    @MainActor
+    func startBackupScheduling() {
+        var appliedBackupEnabled = isBackupEnabled
+        applyBackupFeature(isEnabled: appliedBackupEnabled)
+        
+        backupFeatureObservation?.cancel()
         backupFeatureObservation = Task { @MainActor [weak self] in
-            let changes = FeaturesService.shared.$backupEnabled.dropFirst().removeDuplicates().values
-            for await isEnabled in changes {
-                self?.handleBackupFeatureChange(isEnabled: isEnabled)
+            for await isEnabled in FeaturesService.shared.$backupEnabled.values {
+                guard let self else { return }
+                guard isEnabled != appliedBackupEnabled else { continue }
+                appliedBackupEnabled = isEnabled
+                self.applyBackupFeature(isEnabled: isEnabled)
             }
         }
     }
     
     @MainActor
-    private func handleBackupFeatureChange(isEnabled: Bool) {
+    private func applyBackupFeature(isEnabled: Bool) {
         if isEnabled {
             resumeBackupScheduler()
         } else {
@@ -230,6 +236,8 @@ class ScheduledBackupManager : ObservableObject{
                 
                 await self.scheduleNextBackupAfterCompletion()
                 
+            } catch BackupError.featureNotEnabled {
+                return
             } catch {
                 await MainActor.run {
                     self.backupError = error.localizedDescription

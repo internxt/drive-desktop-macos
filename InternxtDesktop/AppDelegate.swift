@@ -392,7 +392,6 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         await backupsService.loadAllDevices()
         self.logger.info("✅ Backups devices loaded")
         backupsService.loadFoldersToBackup()
-        self.scheduledManager.resumeBackupScheduler()
     }
     
     private func checkVolumeAndEjectIfNeeded() {
@@ -517,6 +516,8 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         }
         
         Task {
+            let featuresFetch = Task { await FeaturesService.shared.fetchFeaturesStatus() }
+            
             await withTaskGroup(of: Void.self) { group in
                
                 group.addTask {
@@ -526,7 +527,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 
              
                 group.addTask {
-                    await FeaturesService.shared.fetchFeaturesStatus()
+                    await featuresFetch.value
                     if FeaturesService.shared.cleanerEnabled {
                         await self.cleanerService.ensureHelperInstalled()
                     } else {
@@ -535,8 +536,9 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 }
                 
                 group.addTask {
+                    await featuresFetch.value
                     await self.initializeBackups()
-                    await self.backupsService.fetchBackupStatus()
+                    await self.scheduledManager.startBackupScheduling()
                 }
                 
                 group.addTask {
