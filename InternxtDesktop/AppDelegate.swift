@@ -589,7 +589,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     }
     
     private func logoutSuccess(reason: SignOutReason?) {
-        FeaturesService.shared.clearCachedFeatures()
+        Task { @MainActor in FeaturesService.shared.resetFeatures() }
         Task { @MainActor in self.mailBridgeService.reset() }
         Task { @MainActor in self.vpnService.reset() }
         FileLimitsService.shared.stopPolling()

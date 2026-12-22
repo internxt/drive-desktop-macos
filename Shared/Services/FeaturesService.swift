@@ -32,6 +32,7 @@ class FeaturesService: ObservableObject {
     private let planUpdatePollingInterval: UInt64 = 5_000_000_000
     private let planUpdatePollingAttempts = 6
     private var planUpdatePolling: Task<Void, Never>?
+    private var featuresGeneration = 0
    
     
     private init() {
@@ -46,7 +47,9 @@ class FeaturesService: ObservableObject {
         
         do {
             logger.info("Fetching features status from payment info")
+            let generation = featuresGeneration
             let paymentInfo = try await APIFactory.Payment.getPaymentInfo()
+            guard generation == featuresGeneration else { return }
             let featuresPerService = paymentInfo.featuresPerService
             backupEnabled = featuresPerService.backups ?? false
             antivirusEnabled = featuresPerService.antivirus ?? false
@@ -70,8 +73,7 @@ class FeaturesService: ObservableObject {
             logger.error("Failed to fetch features status: \(error)")
             
             if let apiError = error as? APIClientError, apiError.statusCode == 404 {
-                clearCachedFeatures()
-                vpnEnabled = false
+                resetFeatures()
                 logger.info("Payment info not found (404), disabling all features and clearing cache")
             }
         }
@@ -130,7 +132,16 @@ class FeaturesService: ObservableObject {
         logger.info("Persisted feature flags to cache")
     }
     
-     func clearCachedFeatures() {
+    @MainActor
+    func resetFeatures() {
+        featuresGeneration += 1
+        planUpdatePolling?.cancel()
+        backupEnabled = false
+        antivirusEnabled = false
+        cleanerEnabled = false
+        mailEnabled = false
+        vpnEnabled = false
+        
         let defaults = UserDefaults.standard
         defaults.removeObject(forKey: CacheKeys.backupEnabled)
         defaults.removeObject(forKey: CacheKeys.antivirusEnabled)
