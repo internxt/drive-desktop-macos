@@ -28,7 +28,7 @@ final class ThumbnailsTests: XCTestCase {
         }
     }
 
-    private actor AsyncGate {
+    actor AsyncGate {
         private var isOpen = false
         private var continuations: [CheckedContinuation<Void, Never>] = []
 
@@ -51,7 +51,7 @@ final class ThumbnailsTests: XCTestCase {
         }
     }
 
-    private func waitUntil(
+    static func waitUntil(
         timeout: TimeInterval = 5.0,
         _ condition: () async -> Bool,
         file: StaticString = #filePath,
@@ -70,17 +70,22 @@ final class ThumbnailsTests: XCTestCase {
         func increment() -> Int { value += 1; return value }
     }
 
-    private actor MockThumbnailDataSource: ThumbnailDataSource {
+    actor MockThumbnailDataSource: ThumbnailDataSource {
         var folderByFileUuid: [String: String] = [:]
         var pagesByFolderAndCursor: [String: [String: ThumbnailFolderPage]] = [:]
         var bytesByBucketFile: [String: Data] = [:]
         var downloadErrorByBucketFile: [String: Error] = [:]
         var transientErrorsOnceByBucketFile: [String: Error] = [:]
         var downloadGate: AsyncGate?
+        var downloadGateByBucketFile: [String: AsyncGate] = [:]
+        var downloadStartedGateByBucketFile: [String: AsyncGate] = [:]
+        var downloadDelayNanoseconds: UInt64 = 0
 
         private(set) var resolveFolderCalls = 0
         private(set) var fetchPageCalls = 0
         private(set) var downloadCalls = 0
+        private(set) var currentDownloads = 0
+        private(set) var maxObservedDownloads = 0
 
         func configure(
             folderByFileUuid: [String: String] = [:],
@@ -88,7 +93,10 @@ final class ThumbnailsTests: XCTestCase {
             bytesByBucketFile: [String: Data] = [:],
             downloadErrorByBucketFile: [String: Error] = [:],
             transientErrorsOnceByBucketFile: [String: Error] = [:],
-            downloadGate: AsyncGate? = nil
+            downloadGate: AsyncGate? = nil,
+            downloadGateByBucketFile: [String: AsyncGate] = [:],
+            downloadStartedGateByBucketFile: [String: AsyncGate] = [:],
+            downloadDelayNanoseconds: UInt64 = 0
         ) {
             self.folderByFileUuid = folderByFileUuid
             self.pagesByFolderAndCursor = pagesByFolderAndCursor
@@ -96,6 +104,13 @@ final class ThumbnailsTests: XCTestCase {
             self.downloadErrorByBucketFile = downloadErrorByBucketFile
             self.transientErrorsOnceByBucketFile = transientErrorsOnceByBucketFile
             self.downloadGate = downloadGate
+            self.downloadGateByBucketFile = downloadGateByBucketFile
+            self.downloadStartedGateByBucketFile = downloadStartedGateByBucketFile
+            self.downloadDelayNanoseconds = downloadDelayNanoseconds
+        }
+
+        func setPages(for folderUuid: String, pages: [String: ThumbnailFolderPage]) {
+            pagesByFolderAndCursor[folderUuid] = pages
         }
 
         func resolveFolderUuid(forFileUuid fileUuid: String) async throws -> String? {
@@ -110,7 +125,21 @@ final class ThumbnailsTests: XCTestCase {
 
         func downloadThumbnailData(bucketId: String, bucketFile: String) async throws -> Data? {
             downloadCalls += 1
+            currentDownloads += 1
+            if currentDownloads > maxObservedDownloads {
+                maxObservedDownloads = currentDownloads
+            }
+            defer { currentDownloads -= 1 }
+            if let startedGate = downloadStartedGateByBucketFile[bucketFile] {
+                await startedGate.open()
+            }
+            if let gate = downloadGateByBucketFile[bucketFile] {
+                await gate.wait()
+            }
             if let downloadGate { await downloadGate.wait() }
+            if downloadDelayNanoseconds > 0 {
+                try await Task.sleep(nanoseconds: downloadDelayNanoseconds)
+            }
             try Task.checkCancellation()
             if let onceError = transientErrorsOnceByBucketFile.removeValue(forKey: bucketFile) {
                 throw onceError
@@ -165,8 +194,8 @@ final class ThumbnailsTests: XCTestCase {
 
         await startedGate.wait()
         downloadTask.cancel()
-        await waitUntil { await cache.downloadWaiterCount(for: "file-orphan") == 0 }
-        await waitUntil { await cache.orphanedDownloadCount(for: "file-orphan") == 1 }
+        await Self.waitUntil { await cache.downloadWaiterCount(for: "file-orphan") == 0 }
+        await Self.waitUntil { await cache.orphanedDownloadCount(for: "file-orphan") == 1 }
 
         await cache.invalidate(fileUuid: "file-orphan", userUuid: "user-1")
         await finishGate.open()
@@ -261,7 +290,7 @@ final class ThumbnailsTests: XCTestCase {
                     }
                 }
             }
-            await waitUntil { await dedupCalls.value == 1 }
+            await Self.waitUntil { await dedupCalls.value == 1 }
             await gate.open()
         }
 
@@ -285,7 +314,7 @@ final class ThumbnailsTests: XCTestCase {
                     }
                 }
             }
-            await waitUntil { await downloadCalls.value == 1 }
+            await Self.waitUntil { await downloadCalls.value == 1 }
             await gate.open()
 
             var collected: [ThumbnailDownloadOutcome] = []
@@ -376,7 +405,7 @@ final class ThumbnailsTests: XCTestCase {
 
         await startedGate.wait()
         downloadTask.cancel()
-        await waitUntil { await cache.downloadWaiterCount(for: "file-scroll-cancel") == 0 }
+        await Self.waitUntil { await cache.downloadWaiterCount(for: "file-scroll-cancel") == 0 }
         await releaseGate.open()
         _ = await downloadTask.value
 
@@ -551,10 +580,10 @@ final class ThumbnailsTests: XCTestCase {
             }
         ).run()
 
-        await waitUntil { await dataSource.downloadCalls == 2 }
+        await Self.waitUntil { await dataSource.downloadCalls == 2 }
         progress.cancel()
         await fulfillment(of: [done], timeout: 5.0)
-        await waitUntil { await limiter.waiterCount == 0 }
+        await Self.waitUntil { await limiter.waiterCount == 0 }
         await gate.open()
 
         lock.withLock {
