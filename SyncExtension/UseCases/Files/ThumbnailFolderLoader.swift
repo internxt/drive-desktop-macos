@@ -81,7 +81,6 @@ struct ThumbnailFolderLoader {
             }
             let loadOutcome = await loadFolder(
                 folderUuid: folderUuid,
-                reloadIfMissingComplete: true,
                 skipIfCachedFileUuid: fileUuid
             )
             return try await finalizeAfterFolderLoad(loadOutcome, forFileUuid: fileUuid)
@@ -96,38 +95,17 @@ struct ThumbnailFolderLoader {
             return referenceResult(from: cached)
         }
 
-        switch resolveResult {
-        case .failure(let error):
+        if case .failure(let error) = resolveResult {
             if error is CancellationError {
                 if Task.isCancelled { throw CancellationError() }
-                return try await resolveAndLoadDirectly(forFileUuid: fileUuid, alreadyLoadedFolder: nil)
-            }
-            if ThumbnailErrorPolicy.shouldPropagateColdLookupError(error) {
+            } else if ThumbnailErrorPolicy.shouldPropagateColdLookupError(error) {
                 return .failed(error)
             }
-            return try await resolveAndLoadDirectly(forFileUuid: fileUuid, alreadyLoadedFolder: nil)
-        case .success(nil):
-            return try await resolveAndLoadDirectly(forFileUuid: fileUuid, alreadyLoadedFolder: nil)
-        case .success(let folderUuid?):
-            let loadOutcome = await loadFolder(
-                folderUuid: folderUuid,
-                reloadIfMissingComplete: false,
-                skipIfCachedFileUuid: fileUuid
-            )
-            if let cached = await cache.metadata(for: fileUuid, userUuid: userUuid) {
-                return referenceResult(from: cached)
-            }
-            return try await resolveAndLoadDirectly(
-                forFileUuid: fileUuid,
-                alreadyLoadedFolder: (uuid: folderUuid, outcome: loadOutcome)
-            )
         }
+        return try await resolveAndLoadDirectly(forFileUuid: fileUuid)
     }
 
-    private func resolveAndLoadDirectly(
-        forFileUuid fileUuid: String,
-        alreadyLoadedFolder: (uuid: String, outcome: FolderLoadOutcome)?
-    ) async throws -> ThumbnailReferenceResult {
+    private func resolveAndLoadDirectly(forFileUuid fileUuid: String) async throws -> ThumbnailReferenceResult {
         if let cached = await cache.metadata(for: fileUuid, userUuid: userUuid) {
             return referenceResult(from: cached)
         }
@@ -147,12 +125,8 @@ struct ThumbnailFolderLoader {
             await cache.storeMetadata(fileUuid: fileUuid, metadata: .missing, userUuid: userUuid)
             return .missing
         }
-        if let previous = alreadyLoadedFolder, previous.uuid == folderUuid {
-            return try await finalizeAfterFolderLoad(previous.outcome, forFileUuid: fileUuid)
-        }
         let loadOutcome = await loadFolder(
             folderUuid: folderUuid,
-            reloadIfMissingComplete: true,
             skipIfCachedFileUuid: fileUuid
         )
         return try await finalizeAfterFolderLoad(loadOutcome, forFileUuid: fileUuid)
@@ -191,23 +165,19 @@ struct ThumbnailFolderLoader {
 
     private func loadFolder(
         folderUuid: String,
-        reloadIfMissingComplete: Bool,
         skipIfCachedFileUuid: String? = nil
     ) async -> FolderLoadOutcome {
         await inFlightCoordinator.loadFolder(folderUuid: folderUuid, userUuid: userUuid) { [cache, dataSource, userUuid, maxPagesPerFolder, pageSize, logger, describeError] in
+            let rawStatus = await cache.folderLoadStatus(for: folderUuid, userUuid: userUuid)
             if let skipIfCachedFileUuid,
                await cache.metadata(for: skipIfCachedFileUuid, userUuid: userUuid) != nil {
-                return .skippedCached(wasComplete: true)
+                if case .cached(let wasComplete) = rawStatus {
+                    return .skippedCached(wasComplete: wasComplete)
+                }
+                return .skippedCached(wasComplete: false)
             }
-            switch await cache.folderLoadStatus(
-                for: folderUuid,
-                userUuid: userUuid,
-                reloadIfMissingComplete: reloadIfMissingComplete
-            ) {
-            case .cached(let wasComplete):
-                return .skippedCached(wasComplete: wasComplete)
-            case .needsLoad:
-                break
+            if case .cached(let wasComplete) = rawStatus, !wasComplete {
+                return .skippedCached(wasComplete: false)
             }
 
             let generation = await cache.beginUserSession(userUuid)
