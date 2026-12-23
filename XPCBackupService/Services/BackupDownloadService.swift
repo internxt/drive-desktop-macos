@@ -29,16 +29,16 @@ struct BackupDownloadService {
         try await downloadSubfolders(folderId: deviceUuid, downloadAtPath: downloadAt)
     }
     
-    func downloadBackupFolderAtPath(folderId: String, downloadAtPath: URL) async throws {
-        var filesError: Error? = nil
+    func downloadBackupFolderAtPath(folderId: String, downloadAtPath: URL) async {
         do {
             try await downloadFiles(folderId: folderId, downloadAtPath: downloadAtPath)
         } catch {
-            filesError = error
+            recordFolderError(at: downloadAtPath, message: error.localizedDescription)
         }
-        try await downloadSubfolders(folderId: folderId, downloadAtPath: downloadAtPath)
-        if let filesError {
-            throw filesError
+        do {
+            try await downloadSubfolders(folderId: folderId, downloadAtPath: downloadAtPath)
+        } catch {
+            recordFolderError(at: downloadAtPath, message: error.localizedDescription)
         }
     }
     
@@ -86,32 +86,30 @@ struct BackupDownloadService {
     }
     
     private func downloadSubfolder(_ folder: GetFolderFoldersResult, parentURL: URL) async {
-        let name = folder.plainName ?? ""
-        let folderURL = getURLForItem(baseURL: parentURL, itemName: name)
-        defer {
-            backupDownloadProgress.completedUnitCount += 1
-        }
+        let folderURL = getURLForItem(baseURL: parentURL, itemName: folder.plainName ?? "")
+        defer { backupDownloadProgress.completedUnitCount += 1 }
         do {
             try createFolder(folderURL: folderURL, creationDate: Time.dateFromISOString(folder.createdAt) ?? Date())
-            logger.info("📁 Folder created at \(folderURL.path)")
-            guard let folderUuid = folder.uuid else {
-                recordFolderError(name: name, parentURL: parentURL, message: "Missing folder uuid")
-                return
-            }
-            try await downloadBackupFolderAtPath(folderId: folderUuid, downloadAtPath: folderURL)
         } catch {
-            if !isStopped {
-                recordFolderError(name: name, parentURL: parentURL, message: error.localizedDescription)
-            }
+            recordFolderError(at: folderURL, message: error.localizedDescription)
+            return
         }
+        logger.info("📁 Folder created at \(folderURL.path)")
+        guard let folderUuid = folder.uuid else {
+            recordFolderError(at: folderURL, message: "Missing folder uuid")
+            return
+        }
+        await downloadBackupFolderAtPath(folderId: folderUuid, downloadAtPath: folderURL)
     }
     
-    private func recordFolderError(name: String, parentURL: URL, message: String) {
-        logger.error("❌ Failed to download backup folder \(name) at \(parentURL.path): \(message)")
+    private func recordFolderError(at folderURL: URL, message: String) {
+        guard !isStopped else { return }
+        let name = folderURL.lastPathComponent
+        logger.error("❌ Failed to download backup folder at \(folderURL.path): \(message)")
         BackupErrorFileQueue.shared.append(
             filename: name,
             errorMessage: message,
-            relativePath: "\(parentURL.lastPathComponent)/\(name)"
+            relativePath: "\(folderURL.deletingLastPathComponent().lastPathComponent)/\(name)"
         )
     }
     
@@ -119,7 +117,7 @@ struct BackupDownloadService {
         backupDownloadProgress.totalUnitCount += 1
         defer { backupDownloadProgress.totalUnitCount -= 1 }
         if folderName.isEmpty {
-            try await self.downloadBackupFolderAtPath(
+            await self.downloadBackupFolderAtPath(
                 folderId: folderId,
                 downloadAtPath: downloadAtPath
             )
@@ -129,7 +127,7 @@ struct BackupDownloadService {
             )
             let creationDate = Date()
             try self.createFolder(folderURL: folderURL, creationDate: creationDate)
-            try await self.downloadBackupFolderAtPath(
+            await self.downloadBackupFolderAtPath(
                 folderId: folderId,
                 downloadAtPath: folderURL
             )
