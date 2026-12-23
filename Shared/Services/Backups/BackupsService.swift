@@ -649,7 +649,7 @@ class BackupsService: ObservableObject {
             logger.info("✅ Connection to XPCBackupService stablished")
             
             await MainActor.run {
-                guard self.downloadSession == session, !self.isStoppingDownload else {
+                guard self.isActive(session) else {
                     self.logger.info("Backup download stopped before it started")
                     self.finishDownload(session: session, status: .Idle)
                     return
@@ -658,12 +658,16 @@ class BackupsService: ObservableObject {
                 PowerAssertionManager.shared.acquire(operation: "BackupsServiceDownload")
                 start(xpcBackupService, downloadAtPath, networkAuth, bucketId) { result, error in
                     self.logger.info(["Received backup download response", result, error])
-                    let status = error == "stopped" ? .Idle : self.propagateDownloadErrors(
-                        fallbackFilename: fallbackFilename,
-                        error: error,
-                        onSuccess: onSuccess
-                    )
                     DispatchQueue.main.async {
+                        guard self.isActive(session) else {
+                            self.finishDownload(session: session, status: .Idle)
+                            return
+                        }
+                        let status = self.propagateDownloadErrors(
+                            fallbackFilename: fallbackFilename,
+                            error: error,
+                            onSuccess: onSuccess
+                        )
                         self.finishDownload(session: session, status: status)
                     }
                 }
@@ -675,10 +679,12 @@ class BackupsService: ObservableObject {
                     }
             }
         } catch {
-            let wasStopped = await MainActor.run {
+            let failed = await MainActor.run { () -> Bool in
+                let active = self.isActive(session)
                 self.finishDownload(session: session, status: .Failed)
+                return active
             }
-            if !wasStopped {
+            if failed {
                 throw error
             }
         }
@@ -703,19 +709,20 @@ class BackupsService: ObservableObject {
         }
     }
     
-    @discardableResult
-    private func finishDownload(session: UUID, status: BackupStatus) -> Bool {
+    private func isActive(_ session: UUID) -> Bool {
+        downloadSession == session && !isStoppingDownload
+    }
+    
+    private func finishDownload(session: UUID, status: BackupStatus) {
         guard downloadSession == session else {
-            return true
+            return
         }
-        let wasStopped = isStoppingDownload
         backupDownloadProgressTimer?.cancel()
         PowerAssertionManager.shared.release(operation: "BackupsServiceDownload")
         backupsItemsInprogress = []
         downloadSession = nil
+        backupDownloadStatus = isStoppingDownload ? .Idle : status
         isStoppingDownload = false
-        backupDownloadStatus = wasStopped ? .Idle : status
-        return wasStopped
     }
     
     private func endDownloadOnConnectionLoss() {
@@ -768,16 +775,11 @@ class BackupsService: ObservableObject {
     
     func stopBackupDownload() throws {
         logger.debug("Going to stop backup download")
-        let stop = {
+        DispatchQueue.main.async {
             if self.downloadSession != nil {
                 self.isStoppingDownload = true
             }
             self.xpcBackupService?.stopBackupDownload()
-        }
-        if Thread.isMainThread {
-            stop()
-        } else {
-            DispatchQueue.main.sync(execute: stop)
         }
     }
     
@@ -874,11 +876,6 @@ class BackupsService: ObservableObject {
         
     }
     
-    private func removeItem(item: ItemBackup){
-        if let index = backupsItemsInprogress.firstIndex(where: { $0.id == item.id }) {
-            backupsItemsInprogress.remove(at: index)
-        }
-    }
     
     private func showAlert() {
         DistributedNotificationCenter.default().postNotificationName(
