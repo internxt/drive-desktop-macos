@@ -9,42 +9,7 @@ import XCTest
 
 final class ThumbnailCoreTests: XCTestCase {
 
-    private actor AsyncGate {
-        private var isOpen = false
-        private var continuations: [CheckedContinuation<Void, Never>] = []
-
-        func wait() async {
-            if isOpen { return }
-            await withCheckedContinuation { continuation in
-                if isOpen {
-                    continuation.resume()
-                } else {
-                    continuations.append(continuation)
-                }
-            }
-        }
-
-        func open() {
-            isOpen = true
-            let pending = continuations
-            continuations.removeAll()
-            pending.forEach { $0.resume() }
-        }
-    }
-
-    private func waitUntil(
-        timeout: TimeInterval = 5.0,
-        _ condition: () async -> Bool,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) async {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if await condition() { return }
-            try? await Task.sleep(nanoseconds: 2_000_000)
-        }
-        XCTFail("Condition not met before timeout", file: file, line: line)
-    }
+    private typealias AsyncGate = ThumbnailTestHelpers.AsyncGate
 
     func test_errorPolicyClassifiesPermanentTransientAndColdLookupErrors() {
         XCTAssertTrue(ThumbnailErrorPolicy.isPermanentMissing(APIClientError(statusCode: 404, message: "not found")))
@@ -114,17 +79,17 @@ final class ThumbnailCoreTests: XCTestCase {
         let waiter1 = Task {
             try await limiter.withPermit { orderLock.withLock { acquiredOrder.append(1) } }
         }
-        await waitUntil { await limiter.waiterCount == 1 }
+        await ThumbnailTestHelpers.waitUntil { await limiter.waiterCount == 1 }
 
         let waiter2 = Task {
             try await limiter.withPermit { orderLock.withLock { acquiredOrder.append(2) } }
         }
-        await waitUntil { await limiter.waiterCount == 2 }
+        await ThumbnailTestHelpers.waitUntil { await limiter.waiterCount == 2 }
 
         let waiter3 = Task {
             try await limiter.withPermit { orderLock.withLock { acquiredOrder.append(3) } }
         }
-        await waitUntil { await limiter.waiterCount == 3 }
+        await ThumbnailTestHelpers.waitUntil { await limiter.waiterCount == 3 }
 
         await blockerGate.open()
         _ = try await (holder.value, waiter1.value, waiter2.value, waiter3.value)

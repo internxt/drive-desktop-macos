@@ -7,47 +7,8 @@ import XCTest
 
 final class ThumbnailCoordinatorTests: XCTestCase {
 
-    private actor AsyncGate {
-        private var isOpen = false
-        private var continuations: [CheckedContinuation<Void, Never>] = []
-
-        func wait() async {
-            if isOpen { return }
-            await withCheckedContinuation { continuation in
-                if isOpen {
-                    continuation.resume()
-                } else {
-                    continuations.append(continuation)
-                }
-            }
-        }
-
-        func open() {
-            isOpen = true
-            let pending = continuations
-            continuations.removeAll()
-            pending.forEach { $0.resume() }
-        }
-    }
-
-    private actor Counter {
-        private(set) var value = 0
-        func increment() -> Int { value += 1; return value }
-    }
-
-    private func waitUntil(
-        timeout: TimeInterval = 5.0,
-        _ condition: () async -> Bool,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) async {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if await condition() { return }
-            try? await Task.sleep(nanoseconds: 2_000_000)
-        }
-        XCTFail("Condition not met before timeout", file: file, line: line)
-    }
+    private typealias AsyncGate = ThumbnailTestHelpers.AsyncGate
+    private typealias Counter = ThumbnailTestHelpers.Counter
 
     func test_coordinatorDeduplicatesConcurrentFolderLoadsAndRetriesAfterFailure() async {
         let coordinator = ThumbnailInFlightCoordinator()
@@ -85,7 +46,7 @@ final class ThumbnailCoordinatorTests: XCTestCase {
                     }
                 }
             }
-            await waitUntil { await dedupCalls.value == 1 }
+            await ThumbnailTestHelpers.waitUntil { await dedupCalls.value == 1 }
             await gate.open()
         }
 
@@ -112,7 +73,7 @@ final class ThumbnailCoordinatorTests: XCTestCase {
                     }
                 }
             }
-            await waitUntil { await downloadCalls.value == 1 }
+            await ThumbnailTestHelpers.waitUntil { await downloadCalls.value == 1 }
             await gate.open()
 
             var collected: [ThumbnailDownloadOutcome] = []
@@ -148,9 +109,9 @@ final class ThumbnailCoordinatorTests: XCTestCase {
 
         await startedGate.wait()
         downloadTask.cancel()
-        await waitUntil { await coordinator.downloadWaiterCount(for: "file-orphan") == 0 }
+        await ThumbnailTestHelpers.waitUntil { await coordinator.downloadWaiterCount(for: "file-orphan") == 0 }
 
-        await cache.invalidate(fileUuid: "file-orphan", userUuid: "user-1")
+        await coordinator.invalidate(fileUuid: "file-orphan", userUuid: "user-1", in: cache)
         await finishGate.open()
         let outcome = await downloadTask.value
 
@@ -180,11 +141,42 @@ final class ThumbnailCoordinatorTests: XCTestCase {
 
         await startedGate.wait()
         downloadTask.cancel()
-        await waitUntil { await coordinator.downloadWaiterCount(for: "file-scroll-cancel") == 0 }
+        await ThumbnailTestHelpers.waitUntil { await coordinator.downloadWaiterCount(for: "file-scroll-cancel") == 0 }
         await releaseGate.open()
         _ = await downloadTask.value
 
         let cachedAfter = await cache.imageData(for: "file-scroll-cancel", userUuid: "user-1")
         XCTAssertEqual(cachedAfter, validBytes)
+    }
+
+    func test_coordinatorResetSessionClearsCacheAndCancelsInFlightDownload() async {
+        let cache = ThumbnailCache()
+        let coordinator = ThumbnailInFlightCoordinator()
+        let startedGate = AsyncGate()
+        let finishGate = AsyncGate()
+        await cache.storeImageData(Data([0x01]), for: "cached-file", userUuid: "user-1")
+
+        let downloadTask = Task {
+            await coordinator.download(fileUuid: "in-flight", userUuid: "user-1") {
+                let snapshot = await cache.fileSnapshot(for: "in-flight", userUuid: "user-1")
+                await startedGate.open()
+                await finishGate.wait()
+                let stored = await cache.storeImageData(Data([0x02]), for: "in-flight", userUuid: "user-1", ifSnapshot: snapshot)
+                return stored ? .data(Data([0x02])) : .failed(CancellationError())
+            }
+        }
+
+        await startedGate.wait()
+        await coordinator.resetSession(cache: cache)
+        await finishGate.open()
+        let outcome = await downloadTask.value
+
+        if case .data = outcome {
+            XCTFail("Download running before resetSession must not resolve as valid data")
+        }
+        let cachedAfter = await cache.imageData(for: "cached-file", userUuid: "user-1")
+        let inFlightAfter = await cache.imageData(for: "in-flight", userUuid: "user-1")
+        XCTAssertNil(cachedAfter)
+        XCTAssertNil(inFlightAfter)
     }
 }

@@ -49,7 +49,19 @@ actor ThumbnailInFlightCoordinator {
     }
     #endif
 
-    func cancelAll() {
+    /// Invalidates cached state first so any concurrent start sees the new version, then cancels in-flight work.
+    func invalidate(fileUuid: String, userUuid: String, in cache: ThumbnailCache = .shared) async {
+        await cache.invalidate(fileUuid: fileUuid, userUuid: userUuid)
+        cancelDownload(for: fileUuid, userUuid: userUuid)
+    }
+
+    /// Clears cached state and cancels all in-flight thumbnail work in a single call.
+    func resetSession(cache: ThumbnailCache = .shared) async {
+        await cache.clear()
+        cancelAll()
+    }
+
+    private func cancelAll() {
         generation &+= 1
         activeResolve?.task.cancel()
         activeResolve = nil
@@ -63,10 +75,12 @@ actor ThumbnailInFlightCoordinator {
         #endif
     }
 
-    func cancelDownload(for fileUuid: String) {
-        if let removed = inFlightDownloads.removeValue(forKey: fileUuid) {
-            removed.task.cancel()
+    private func cancelDownload(for fileUuid: String, userUuid: String) {
+        guard activeUserUuid == userUuid,
+              let removed = inFlightDownloads.removeValue(forKey: fileUuid) else {
+            return
         }
+        removed.task.cancel()
     }
 
     /// Coalesces only the folder UUID lookup so pagination runs outside the shared slot.
