@@ -99,6 +99,15 @@
 		AA08891C2C4AF29F00D5CC40 /* InternxtDesktopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA08891B2C4AF29F00D5CC40 /* InternxtDesktopTests.swift */; };
 		AA08F36D2DEE5DF400F9D0CA /* FolderMetaCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA08F36C2DEE5DF400F9D0CA /* FolderMetaCache.swift */; };
 		AA08F36F2DEE5E0C00F9D0CA /* DeletedItemsCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA08F36E2DEE5E0B00F9D0CA /* DeletedItemsCache.swift */; };
+		AA510C102F00000100A88B9F /* ThumbnailErrorPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C0F2F00000100A88B9F /* ThumbnailErrorPolicy.swift */; };
+		AA510C112F00000100A88B9F /* ThumbnailErrorPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C0F2F00000100A88B9F /* ThumbnailErrorPolicy.swift */; };
+		AA510C132F00000100A88B9F /* ThumbnailDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C122F00000100A88B9F /* ThumbnailDataSource.swift */; };
+		AA510C142F00000100A88B9F /* ThumbnailDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C122F00000100A88B9F /* ThumbnailDataSource.swift */; };
+		AA510C162F00000100A88B9F /* AsyncConcurrencyLimiter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C152F00000100A88B9F /* AsyncConcurrencyLimiter.swift */; };
+		AA510C172F00000100A88B9F /* AsyncConcurrencyLimiter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C152F00000100A88B9F /* AsyncConcurrencyLimiter.swift */; };
+		AA510C192F00000100A88B9F /* ThumbnailRequestCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C182F00000100A88B9F /* ThumbnailRequestCoordinator.swift */; };
+		AA510C1A2F00000100A88B9F /* ThumbnailRequestCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C182F00000100A88B9F /* ThumbnailRequestCoordinator.swift */; };
+		AA510C222F00000100A88B9F /* ThumbnailCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C212F00000100A88B9F /* ThumbnailCoreTests.swift */; };
 		AA0B47A92C24D9BF0036FE1A /* BackupDownloadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12479DA2C19B2D5000DAC11 /* BackupDownloadService.swift */; };
 		AA0B47AA2C24D9BF0036FE1A /* BackupDownloadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12479DA2C19B2D5000DAC11 /* BackupDownloadService.swift */; };
 		AA0B47AB2C24D9E90036FE1A /* BackupDownloadItemOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1EEB5852C1C4B8800370D77 /* BackupDownloadItemOperation.swift */; };
@@ -674,6 +683,11 @@
 		AA08891B2C4AF29F00D5CC40 /* InternxtDesktopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InternxtDesktopTests.swift; sourceTree = "<group>"; };
 		AA08F36C2DEE5DF400F9D0CA /* FolderMetaCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderMetaCache.swift; sourceTree = "<group>"; };
 		AA08F36E2DEE5E0B00F9D0CA /* DeletedItemsCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeletedItemsCache.swift; sourceTree = "<group>"; };
+		AA510C0F2F00000100A88B9F /* ThumbnailErrorPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailErrorPolicy.swift; sourceTree = "<group>"; };
+		AA510C122F00000100A88B9F /* ThumbnailDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailDataSource.swift; sourceTree = "<group>"; };
+		AA510C152F00000100A88B9F /* AsyncConcurrencyLimiter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncConcurrencyLimiter.swift; sourceTree = "<group>"; };
+		AA510C182F00000100A88B9F /* ThumbnailRequestCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailRequestCoordinator.swift; sourceTree = "<group>"; };
+		AA510C212F00000100A88B9F /* ThumbnailCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailCoreTests.swift; sourceTree = "<group>"; };
 		AA13E0222E61066700DD47CB /* CleanerHelperXPCService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanerHelperXPCService.swift; sourceTree = "<group>"; };
 		AA13E0252E61067500DD47CB /* CleanerHelperXPCProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanerHelperXPCProtocol.swift; sourceTree = "<group>"; };
 		AA13E02B2E61071E00DD47CB /* CleanerHelperTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanerHelperTool.swift; sourceTree = "<group>"; };
@@ -1130,6 +1144,7 @@
 				62A9DC49817EF40CE5C95600 /* VPN/VPNServiceTests.swift */,
 				1215EEEDB788BA6E194D0332 /* VPN/PublicAddressAPITests.swift */,
 				AA08891B2C4AF29F00D5CC40 /* InternxtDesktopTests.swift */,
+				AA510C212F00000100A88B9F /* ThumbnailCoreTests.swift */,
 			);
 			path = InternxtDesktopTests;
 			sourceTree = "<group>";
@@ -1418,6 +1433,10 @@
 				E1581DDF2A96835F0051DD46 /* DownloadFileUseCase.swift */,
 				E1B1C9262B0394C30003F001 /* UpdateFileContentUseCase.swift */,
 				E198B3962B0B696000598C16 /* UploadFileOrUpdateContentUseCase.swift */,
+				AA510C0F2F00000100A88B9F /* ThumbnailErrorPolicy.swift */,
+				AA510C122F00000100A88B9F /* ThumbnailDataSource.swift */,
+				AA510C152F00000100A88B9F /* AsyncConcurrencyLimiter.swift */,
+				AA510C182F00000100A88B9F /* ThumbnailRequestCoordinator.swift */,
 			);
 			path = Files;
 			sourceTree = "<group>";
@@ -2282,6 +2301,11 @@
 				3432AC5592BF0F20D6A21E47 /* VPN/VPNServiceTests.swift in Sources */,
 				C6C01BA29F1A7BCC99766BDF /* VPN/PublicAddressAPITests.swift in Sources */,
 				AA08891C2C4AF29F00D5CC40 /* InternxtDesktopTests.swift in Sources */,
+				AA510C112F00000100A88B9F /* ThumbnailErrorPolicy.swift in Sources */,
+				AA510C142F00000100A88B9F /* ThumbnailDataSource.swift in Sources */,
+				AA510C172F00000100A88B9F /* AsyncConcurrencyLimiter.swift in Sources */,
+				AA510C1A2F00000100A88B9F /* ThumbnailRequestCoordinator.swift in Sources */,
+				AA510C222F00000100A88B9F /* ThumbnailCoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2546,6 +2570,10 @@
 				AAAD0DA02CE12D71003F27BB /* GetFileOrFolderMetaWorkspaceUseCase.swift in Sources */,
 				E198D7DC2AA9E76900107753 /* GetRemoteChangesUseCase.swift in Sources */,
 				E198B3972B0B696000598C16 /* UploadFileOrUpdateContentUseCase.swift in Sources */,
+				AA510C102F00000100A88B9F /* ThumbnailErrorPolicy.swift in Sources */,
+				AA510C132F00000100A88B9F /* ThumbnailDataSource.swift in Sources */,
+				AA510C162F00000100A88B9F /* AsyncConcurrencyLimiter.swift in Sources */,
+				AA510C192F00000100A88B9F /* ThumbnailRequestCoordinator.swift in Sources */,
 				AAF71A672CDF114500476000 /* CreateFolderWorkspaceUseCase.swift in Sources */,
 				E16ECC152A9508B10093D3ED /* ErrorUtils.swift in Sources */,
 				AA825F982CF9049E0058B30A /* GetRemoteChangesUseCaseWorkspace.swift in Sources */,
