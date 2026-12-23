@@ -17,11 +17,17 @@ struct BackupDownloadService {
     let decrypt: Decrypt
     let backupBucket: String
     let backupDownloadProgress: Progress
+    var isStopped: Bool { backupDownloadProgress.isCancelled }
+    
+    func stop() {
+        backupDownloadProgress.cancel()
+    }
     
     func downloadDeviceBackup(deviceUuid: String, downloadAt: URL) async throws {
         let deviceBackupFolders = try await backupAPI.getBackupChilds(folderUuid: deviceUuid)
         backupDownloadProgress.totalUnitCount += Int64(deviceBackupFolders.folders.count)
         for deviceBackupFolder in deviceBackupFolders.folders {
+            guard !isStopped else { return }
             let backupFolderName = deviceBackupFolder.plainName ?? ""
             let backupFolderURL = self.getURLForItem(baseURL: downloadAt, itemName: backupFolderName)
             let creationDate = Time.dateFromISOString(deviceBackupFolder.createdAt) ?? Date()
@@ -46,6 +52,7 @@ struct BackupDownloadService {
         }
 
         for try await backupFolder in folderStream {
+            guard !isStopped else { return }
             backupDownloadProgress.totalUnitCount += 1
 
             let backupFolderName = backupFolder.plainName ?? ""
@@ -73,6 +80,7 @@ struct BackupDownloadService {
         }
 
         for try await backupFile in fileStream {
+            guard !isStopped else { return }
             backupDownloadProgress.totalUnitCount += 1
 
             let backupFileName = backupFile.plainName

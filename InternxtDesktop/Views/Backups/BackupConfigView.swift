@@ -15,7 +15,6 @@ struct BackupConfigView: View {
     var numOfFolders: Int
     @StateObject var backupsService: BackupsService
     @Binding var backupUploadStatus: BackupStatus
-    @Binding var backupDownloadStatus: BackupStatus
     @Binding var showStopBackupDialog: Bool
     @Binding var showDeleteBackupDialog: Bool
     @Binding var showFolderSelector: Bool
@@ -40,7 +39,7 @@ struct BackupConfigView: View {
                         backupUploadStatus: self.$backupUploadStatus,
                         device: self.$device,
                         progress: $backupsService.backupUploadProgress,
-                        backupDownloadStatus: self.$backupDownloadStatus,
+                        isDownloading: isDownloadingBackup(),
                         progressDownload: $backupsService.backupDownloadProgress
                     )
                     
@@ -166,17 +165,19 @@ struct BackupConfigView: View {
                         }
 
                      
-                    }, type: .primary, isExpanded: true)
+                    }, type: .primary, isEnabled: !isDownloadingBackup(), isExpanded: true)
                 }
-                AppButton(title: "BACKUP_BROWSE_FILES", onClick: {
-                    browseFiles()
-                }, type: .secondary, isExpanded: true)
+                if isDownloadingBackup() {
+                    StopDownloadButton
+                } else {
+                    AppButton(title: "BACKUP_BROWSE_FILES", onClick: {
+                        browseFiles()
+                    }, type: .secondary, isExpanded: true)
+                }
                 
             } else {
                 if self.isDownloadingBackup() {
-                    AppButton(title: "BACKUP_DOWNLOAD_STOP", onClick: {
-                        stopBackupDownload()
-                    }, type: .secondary, isExpanded: true)
+                    StopDownloadButton
                 } else {
                     AppButton(title: "BACKUP_DOWNLOAD", onClick: {
                         downloadBackup()
@@ -190,14 +191,10 @@ struct BackupConfigView: View {
         
     }
     
-    func stopBackupDownload() {
-        Task {
-            do {
-                try backupsService.stopBackupDownload()
-            } catch {
-                error.reportToSentry()
-            }
-        }
+    var StopDownloadButton: some View {
+        AppButton(title: "BACKUP_DOWNLOAD_STOP", onClick: {
+            backupsService.stopBackupDownload()
+        }, type: .danger, isEnabled: !backupsService.isStoppingDownload, isExpanded: true)
     }
     
     func downloadBackup() {
@@ -282,7 +279,6 @@ struct BackupConfigView: View {
         numOfFolders: 16,
         backupsService: BackupsService(),
         backupUploadStatus: .constant(.InProgress),
-        backupDownloadStatus: .constant(.InProgress),
         showStopBackupDialog: .constant(false),
         showDeleteBackupDialog: .constant(false),
         showFolderSelector: .constant(false),

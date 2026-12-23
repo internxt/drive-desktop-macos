@@ -12,7 +12,7 @@ struct BackupStatusView: View {
     @Binding var backupUploadStatus: BackupStatus
     @Binding var device: Device
     @Binding var progress: Double
-    @Binding var backupDownloadStatus: BackupStatus
+    var isDownloading: Bool
     @Binding var progressDownload: Double
 
     private var formattedDate: String {
@@ -25,10 +25,6 @@ struct BackupStatusView: View {
     private func deviceIsRunningBackup() -> Bool {
         
         return self.device.isCurrentDevice && self.backupUploadStatus == .InProgress
-    }
-    
-    private func isDownloading() -> Bool {
-        return backupDownloadStatus == .InProgress
     }
     
     private func getBackupProgressPercentage() -> String {
@@ -76,7 +72,7 @@ struct BackupStatusView: View {
                                 .foregroundColor(.Primary)
                           
                         }
-                    } else if isDownloading() {
+                    } else if isDownloading {
                         HStack(spacing: 4) {
                             Image(systemName: "arrow.down.circle.fill")
                                 .resizable()
@@ -103,7 +99,7 @@ struct BackupStatusView: View {
                         .font(.LGMedium)
                         .foregroundColor(.Primary)
                  
-                } else if isDownloading() {
+                } else if isDownloading {
                     AppText(getBackupProgressPercentage(upload: false))
                         .font(.LGMedium)
                         .foregroundColor(.Primary)
@@ -113,7 +109,7 @@ struct BackupStatusView: View {
             if deviceIsRunningBackup() {
                 ProgressView(value: progress)
                     .progressViewStyle(LinearProgressViewStyle(tint: Color.Primary))
-            }else if isDownloading() {
+            }else if isDownloading {
                 ProgressView(value: progressDownload)
                     .progressViewStyle(LinearProgressViewStyle(tint: Color.Primary))
             }
@@ -149,7 +145,7 @@ struct BackupStatusView: View {
             )
         ),
         progress: .constant(34),
-        backupDownloadStatus: .constant(.InProgress),
+        isDownloading: true,
         progressDownload: .constant(34)
     )
 }

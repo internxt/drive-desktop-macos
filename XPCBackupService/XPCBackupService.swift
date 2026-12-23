@@ -13,6 +13,7 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
     
     
     private var backupUploadService: BackupUploadService? = nil
+    private var backupDownloadService: BackupDownloadService? = nil
     private var trees: [BackupTreeNode] = []
     
     private var currentBackupSessionId: UUID? = nil
@@ -226,53 +227,10 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
         bucketId: String,
         with reply: @escaping (_ result: String?, _ error: String?) -> Void
     ) {
-        PowerAssertionManager.shared.acquire(operation: "DownloadDeviceBackup")
-        BackupErrorFileQueue.shared.startNewSession()
-        self.backupDownloadStatus = .InProgress
-        self.backupDownloadProgress = Progress()
-        let downloadAtURL = URL(fileURLWithPath: downloadAtURL)
-        let configManager = BackupConfigurationManager(groupName: INTERNXT_GROUP_NAME, clientName: CLIENT_NAME)
-       
-        guard let (backupAPI, driveNewAPI, networkFacade) = configManager.setupAPIs(networkAuth: networkAuth) else {
-            PowerAssertionManager.shared.release(operation: "DownloadDeviceBackup")
-            reply(nil, "Setup failed")
-            return
-        }
-        
-
-        self.downloadOperationQueue.maxConcurrentOperationCount = 10
-        
-        let backupDownloadService = BackupDownloadService(
-            downloadOperationQueue: downloadOperationQueue,
-            backupAPI: backupAPI,
-            driveNewAPI: driveNewAPI,
-            networkFacade: networkFacade,
-            encryptedContentURL: FileManager.default.temporaryDirectory,
-            decrypt: Decrypt(),
-            backupBucket: bucketId,
-            backupDownloadProgress: backupDownloadProgress
-        )
-        Task {
-            do {
-                try await backupDownloadService.downloadDeviceBackup(deviceUuid: deviceUuid, downloadAt: downloadAtURL)
-                self.downloadOperationQueue.addBarrierBlock {
-                    logger.info("Download operations completed")
-                    self.backupDownloadStatus = .Done
-                    PowerAssertionManager.shared.release(operation: "DownloadDeviceBackup")
-                    reply(nil, nil)
-                }
-                
-                
-            } catch {
-                self.backupDownloadStatus = .Failed
-                logger.error(["Failed to download backup", error])
-                error.reportToSentry()
-                PowerAssertionManager.shared.release(operation: "DownloadDeviceBackup")
-                reply(nil, error.localizedDescription)
-            }
+        runDownload(operation: "DownloadDeviceBackup", networkAuth: networkAuth, bucketId: bucketId, reply: reply) { service in
+            try await service.downloadDeviceBackup(deviceUuid: deviceUuid, downloadAt: URL(fileURLWithPath: downloadAtURL))
         }
     }
-    
     
     @objc func downloadFolderBackup(
         downloadAt downloadAtURL: String,
@@ -282,23 +240,32 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
         folderName: String,
         with reply: @escaping (_ result: String?, _ error: String?) -> Void
     ) {
-        PowerAssertionManager.shared.acquire(operation: "DownloadFolderBackup")
+        runDownload(operation: "DownloadFolderBackup", networkAuth: networkAuth, bucketId: bucketId, reply: reply) { service in
+            try await service.downloadFolderBackup(folderId: folderId, downloadAtPath: URL(fileURLWithPath: downloadAtURL), folderName: folderName)
+        }
+    }
+    
+    private func runDownload(
+        operation: String,
+        networkAuth: String,
+        bucketId: String,
+        reply: @escaping (_ result: String?, _ error: String?) -> Void,
+        download: @escaping (BackupDownloadService) async throws -> Void
+    ) {
+        PowerAssertionManager.shared.acquire(operation: operation)
         BackupErrorFileQueue.shared.startNewSession()
         self.backupDownloadStatus = .InProgress
         self.backupDownloadProgress = Progress()
-        let downloadAtURL = URL(fileURLWithPath: downloadAtURL)
-
+        
         let configManager = BackupConfigurationManager(groupName: INTERNXT_GROUP_NAME, clientName: CLIENT_NAME)
-       
         guard let (backupAPI, driveNewAPI, networkFacade) = configManager.setupAPIs(networkAuth: networkAuth) else {
-            PowerAssertionManager.shared.release(operation: "DownloadFolderBackup")
+            self.backupDownloadStatus = .Failed
+            PowerAssertionManager.shared.release(operation: operation)
             reply(nil, "Setup failed")
             return
         }
         
-
         self.downloadOperationQueue.maxConcurrentOperationCount = 10
-        
         let backupDownloadService = BackupDownloadService(
             downloadOperationQueue: downloadOperationQueue,
             backupAPI: backupAPI,
@@ -309,23 +276,33 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
             backupBucket: bucketId,
             backupDownloadProgress: backupDownloadProgress
         )
+        self.backupDownloadService = backupDownloadService
+        
         Task {
+            var failure: Error? = nil
             do {
-                try await backupDownloadService.downloadFolderBackup(folderId: folderId, downloadAtPath: downloadAtURL, folderName: folderName)
-                self.downloadOperationQueue.addBarrierBlock {
-                    self.backupDownloadStatus = .Done
+                try await download(backupDownloadService)
+            } catch {
+                failure = error
+                if !backupDownloadService.isStopped {
+                    logger.error(["Failed to download backup", error])
+                    error.reportToSentry()
+                }
+            }
+            
+            self.downloadOperationQueue.addBarrierBlock {
+                PowerAssertionManager.shared.release(operation: operation)
+                if backupDownloadService.isStopped {
+                    logger.info("Download stopped")
+                    reply(nil, "stopped")
+                } else if let failure {
+                    self.backupDownloadStatus = .Failed
+                    reply(nil, failure.localizedDescription)
+                } else {
                     logger.info("Download operations completed")
-                    PowerAssertionManager.shared.release(operation: "DownloadFolderBackup")
+                    self.backupDownloadStatus = .Done
                     reply(nil, nil)
                 }
-                
-                
-            } catch {
-                self.backupDownloadStatus = .Failed
-                logger.error(["Failed to download folder backup", error])
-                error.reportToSentry()
-                PowerAssertionManager.shared.release(operation: "DownloadFolderBackup")
-                reply(nil, error.localizedDescription)
             }
         }
     }
@@ -347,10 +324,7 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
     @objc func stopBackupDownload() {
         logger.debug("STOP BACKUP DOWNLOAD")
         self.backupDownloadStatus = .Stopped
-        self.downloadOperationQueue.cancelAllOperations()
-        PowerAssertionManager.shared.release(operation: "DownloadDeviceBackup")
-        PowerAssertionManager.shared.release(operation: "DownloadFolderBackup")
-        PowerAssertionManager.shared.release(operation: "DownloadFileBackup")
+        self.backupDownloadService?.stop()
     }
     
     
@@ -364,37 +338,9 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
     }
     
     @objc func downloadFileBackup(downloadAt downloadAtURL: String, networkAuth: String, fileId: String, bucketId: String, with reply: @escaping (String?, String?) -> Void) {
-        PowerAssertionManager.shared.acquire(operation: "DownloadFileBackup")
-        BackupErrorFileQueue.shared.startNewSession()
-        let downloadAtURL = URL(fileURLWithPath: downloadAtURL)
-        
-        let configManager = BackupConfigurationManager(groupName: INTERNXT_GROUP_NAME, clientName: CLIENT_NAME)
-        
-        guard let (backupAPI, driveNewAPI, networkFacade) = configManager.setupAPIs(networkAuth: networkAuth) else {
-            PowerAssertionManager.shared.release(operation: "DownloadFileBackup")
-            reply(nil, "Setup failed")
-            return
-        }
-        self.downloadOperationQueue.maxConcurrentOperationCount = 10
-        
-        let backupDownloadService = BackupDownloadService(
-            downloadOperationQueue: downloadOperationQueue,
-            backupAPI: backupAPI,
-            driveNewAPI: driveNewAPI,
-            networkFacade: networkFacade,
-            encryptedContentURL: FileManager.default.temporaryDirectory,
-            decrypt: Decrypt(),
-            backupBucket: bucketId,
-            backupDownloadProgress: backupDownloadProgress
-        )
-        Task {
-            
-            backupDownloadService.downloadFile(fileId: fileId, bucketId: bucketId, downloadAt: downloadAtURL)
-            self.downloadOperationQueue.addBarrierBlock {
-                logger.info("Download operations completed")
-                PowerAssertionManager.shared.release(operation: "DownloadFileBackup")
-                reply(nil, nil)
-            }
+        runDownload(operation: "DownloadFileBackup", networkAuth: networkAuth, bucketId: bucketId, reply: reply) { service in
+            service.backupDownloadProgress.totalUnitCount = 1
+            service.downloadFile(fileId: fileId, bucketId: bucketId, downloadAt: URL(fileURLWithPath: downloadAtURL))
         }
     }
     

@@ -28,6 +28,7 @@ class BackupDownloadItemOperation: AsyncOperation, @unchecked Sendable {
     
     
     override func performAsyncTask() async throws -> Void {
+        guard !backupDownloadProgress.isCancelled else { return }
         let encryptedFileURL = self.encryptedContentURL.appendingPathComponent(UUID().uuidString)
         defer {
             logger.info("🧹 Cleaning up encrypted file...")

@@ -611,10 +611,10 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         case .sessionExpired:
             do {
                 try backupsService.stopBackupUpload()
-                try backupsService.stopBackupDownload()
             } catch {
                 error.reportToSentry()
             }
+            backupsService.stopBackupDownload()
             var domainIds = authManager.lastSignedOutDomainIdentifiers
             if domainIds.isEmpty {
                 if let lastUUID = config.getLastUserUUID() ?? config.getUser()?.uuid {

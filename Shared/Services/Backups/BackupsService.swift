@@ -38,6 +38,7 @@ enum BackupError: Error {
     case missingNetworkAuth
     case storageFull
     case featureNotEnabled
+    case downloadInProgress
 }
 
 enum BackupDevicesFetchingStatus {
@@ -73,6 +74,9 @@ class BackupsService: ObservableObject {
     private var backupFoldersToBackup: [FolderToBackupRealmObject] = []
     private var backupUploadProgressTimer: AnyCancellable?
     private var backupDownloadProgressTimer: AnyCancellable?
+    private var downloadSession: UUID? = nil
+    @Published private(set) var isStoppingDownload = false
+    private static let downloadPowerAssertion = "BackupsServiceDownload"
     @Published var currentBackupState: BackupState = .active
     private let LAST_BACKUP_TIME_KEY = "INTERNXT_LAST_BACKUP_TIME_KEY"
 
@@ -90,7 +94,12 @@ class BackupsService: ObservableObject {
     }
 
     func clean() throws {
+        try self.stopBackupUpload()
+        self.stopBackupDownload()
         DispatchQueue.main.async {
+            if let session = self.downloadSession {
+                self.finishDownload(session: session, status: .Idle)
+            }
             self.foldersToBackup = []
             self.backupUploadStatus = .Idle
             self.backupDownloadStatus = .Idle
@@ -104,8 +113,6 @@ class BackupsService: ObservableObject {
             self.backupsItemsInprogress = []
         }
         print("Limpiando informacion de backups")
-        try self.stopBackupUpload()
-        try self.stopBackupDownload()
         let realm = getRealm()
         try realm.write {
             realm.delete(realm.objects(SyncedNode.self))
@@ -445,7 +452,7 @@ class BackupsService: ObservableObject {
         }
     }
 
-    private func propagateDownloadErrors(fallbackFilename: String, error: String?, onSuccess: (() -> Void)? = nil) {
+    private func propagateDownloadErrors(fallbackFilename: String, error: String?, onSuccess: (() -> Void)? = nil) -> BackupStatus {
         let individualErrors = BackupErrorFileQueue.shared.readAndClear()
 
         if !individualErrors.isEmpty {
@@ -459,10 +466,10 @@ class BackupsService: ObservableObject {
                 )
             }
             activityManager.saveActivityEntries(entries: entries)
-            DispatchQueue.main.async { [weak self] in
-                self?.backupDownloadStatus = .Failed
-            }
-        } else if let error = error {
+            return .Failed
+        }
+        
+        if let error = error {
             let entry = ActivityEntry(
                 filename: fallbackFilename,
                 kind: .backupDownload,
@@ -470,15 +477,11 @@ class BackupsService: ObservableObject {
                 errorMessage: error
             )
             activityManager.saveActivityEntry(entry: entry)
-            DispatchQueue.main.async { [weak self] in
-                self?.backupDownloadStatus = .Failed
-            }
-        } else {
-            DispatchQueue.main.async { [weak self] in
-                self?.backupDownloadStatus = .Done
-            }
-            onSuccess?()
+            return .Failed
         }
+        
+        onSuccess?()
+        return .Done
     }
 
     private func propagateUploadSuccess() {
@@ -578,185 +581,174 @@ class BackupsService: ObservableObject {
     }
     
     func downloadBackup(device: Device, downloadAt: URL) async throws {
-        self.deviceDownloading = device
-        logger.info("Preparint backup for download")
         logger.info("Device to download is \(device.plainName ?? "unknown") with ID \(device.id)")
-        
-        DispatchQueue.main.sync {
-            self.backupDownloadStatus = .InProgress
-            self.backupDownloadedItems = 0
-            self.backupDownloadProgress = 0
-        }
-        guard let deviceBucketId = device.bucket else {
-            logger.error("Bucket id is nil")
-            throw BackupError.bucketIdIsNil
-        }
-
-
-        logger.info("Setting connection to XPCBackupService...")
-        
-        let xpcBackupService = try await getXPCBackupServiceProtocol(onConnectionIssue: {
-            self.logger.error("❌ XPCBackupService connection interrupted")
-        })
-        
-        logger.info("✅ Connection to XPCBackupService stablished")
-        let configLoader = ConfigLoader()
-        let networkAuth = configLoader.getNetworkAuth()
-        
-        guard let URLAsString = downloadAt.absoluteString.replacingOccurrences(of: "file://", with: "").removingPercentEncoding else {
-            throw BackupError.invalidDownloadURL
-        }
-
-        guard let networkAuthUnwrapped = networkAuth else {
-            throw BackupError.missingNetworkAuth
-        }
-        
-        backupDownloadProgressTimer?.cancel()
-        PowerAssertionManager.shared.acquire(operation: "BackupsServiceDownload")
-        xpcBackupService.downloadDeviceBackup(
-            downloadAt: URLAsString,
-            networkAuth: networkAuthUnwrapped,
-            deviceUuid:device.uuid,
-            bucketId: deviceBucketId,
-            with: {result, error in
-                PowerAssertionManager.shared.release(operation: "BackupsServiceDownload")
-                self.backupDownloadProgressTimer?.cancel()
-                self.propagateDownloadErrors(
-                    fallbackFilename: device.plainName ?? "Backup",
-                    error: error,
-                    onSuccess: {
-                        self.completeBackupDownload()
-                    }
+        try await runDownload(
+            device: device,
+            downloadAt: downloadAt,
+            fallbackFilename: device.plainName ?? "Backup",
+            onSuccess: { self.completeBackupDownload() },
+            start: { xpcBackupService, downloadAtPath, networkAuth, bucketId, reply in
+                xpcBackupService.downloadDeviceBackup(
+                    downloadAt: downloadAtPath,
+                    networkAuth: networkAuth,
+                    deviceUuid: device.uuid,
+                    bucketId: bucketId,
+                    with: reply
                 )
-                self.logger.info(["Received backup download response", result, error])
             }
         )
-        
-        backupDownloadProgressTimer?.cancel()
-        self.backupDownloadProgressTimer = Timer.publish(every: 2, on:.main, in: .common)
-            .autoconnect()
-            .sink(
-             receiveValue: {_ in
-                 self.checkBackupDownloadProgress(xpcBackupService: xpcBackupService)
-            })
-
     }
     
     func downloadFolderBackup(device: Device, downloadAt: URL, folderId: String, folderName: String? = "") async throws {
-        logger.info("Preparint  folder backup for download")
-        let itemBackup = ItemBackup(itemId: folderId, device: device)
-        DispatchQueue.main.sync {
-            self.backupsItemsInprogress.append(itemBackup)
+        let fallback = (folderName?.isEmpty == false) ? folderName! : (device.plainName ?? "Backup Folder")
+        try await runDownload(
+            device: device,
+            downloadAt: downloadAt,
+            item: ItemBackup(itemId: folderId, device: device),
+            fallbackFilename: fallback,
+            start: { xpcBackupService, downloadAtPath, networkAuth, bucketId, reply in
+                xpcBackupService.downloadFolderBackup(
+                    downloadAt: downloadAtPath,
+                    networkAuth: networkAuth,
+                    folderId: folderId,
+                    bucketId: bucketId,
+                    folderName: folderName ?? "",
+                    with: reply
+                )
+            }
+        )
+    }
+    
+    private func runDownload(
+        device: Device,
+        downloadAt: URL,
+        item: ItemBackup? = nil,
+        fallbackFilename: String,
+        onSuccess: (() -> Void)? = nil,
+        start: @escaping (XPCBackupServiceProtocol, String, String, String, @escaping (String?, String?) -> Void) -> Void
+    ) async throws {
+        guard let session = await beginDownload(device: device, item: item) else {
+            logger.error("A backup download is already running, cannot start another one")
+            throw BackupError.downloadInProgress
+        }
+        
+        do {
+            guard let bucketId = device.bucket else {
+                throw BackupError.bucketIdIsNil
+            }
+            guard let downloadAtPath = downloadAt.absoluteString.replacingOccurrences(of: "file://", with: "").removingPercentEncoding else {
+                throw BackupError.invalidDownloadURL
+            }
+            guard let networkAuth = ConfigLoader().getNetworkAuth() else {
+                throw BackupError.missingNetworkAuth
+            }
+            
+            logger.info("Setting connection to XPCBackupService...")
+            let xpcBackupService = try await getXPCBackupServiceProtocol(onConnectionIssue: {
+                self.logger.error("❌ XPCBackupService connection interrupted")
+            })
+            logger.info("✅ Connection to XPCBackupService stablished")
+            
+            await MainActor.run {
+                guard self.isActive(session) else {
+                    self.logger.info("Backup download stopped before it started")
+                    self.finishDownload(session: session, status: .Idle)
+                    return
+                }
+                
+                PowerAssertionManager.shared.acquire(operation: Self.downloadPowerAssertion)
+                start(xpcBackupService, downloadAtPath, networkAuth, bucketId) { result, error in
+                    self.logger.info(["Received backup download response", result, error])
+                    DispatchQueue.main.async {
+                        guard self.isActive(session) else {
+                            self.finishDownload(session: session, status: .Idle)
+                            return
+                        }
+                        let status = self.propagateDownloadErrors(
+                            fallbackFilename: fallbackFilename,
+                            error: error,
+                            onSuccess: onSuccess
+                        )
+                        self.finishDownload(session: session, status: status)
+                    }
+                }
+                
+                self.backupDownloadProgressTimer = Timer.publish(every: 2, on: .main, in: .common)
+                    .autoconnect()
+                    .sink { _ in
+                        self.checkBackupDownloadProgress(xpcBackupService: xpcBackupService, session: session)
+                    }
+            }
+        } catch {
+            let failed = await MainActor.run { () -> Bool in
+                let active = self.isActive(session)
+                self.finishDownload(session: session, status: .Failed)
+                return active
+            }
+            if failed {
+                throw error
+            }
+        }
+    }
+    
+    private func beginDownload(device: Device, item: ItemBackup?) async -> UUID? {
+        await MainActor.run {
+            guard self.downloadSession == nil else {
+                return nil
+            }
+            let session = UUID()
+            self.downloadSession = session
+            self.isStoppingDownload = false
+            self.deviceDownloading = device
             self.backupDownloadStatus = .InProgress
             self.backupDownloadedItems = 0
             self.backupDownloadProgress = 0
-        }
-        guard let deviceBucketId = device.bucket else {
-            logger.error("Bucket id is nil")
-            throw BackupError.bucketIdIsNil
-        }
-
-
-        logger.info("Setting connection to XPCBackupService...")
-        
-        let xpcBackupService = try await getXPCBackupServiceProtocol(onConnectionIssue: {
-            self.logger.error("❌ XPCBackupService connection interrupted")
-        })
-        
-        logger.info("✅ Connection to XPCBackupService stablished")
-        let configLoader = ConfigLoader()
-        let networkAuth = configLoader.getNetworkAuth()
-        
-        guard let URLAsString = downloadAt.absoluteString.replacingOccurrences(of: "file://", with: "").removingPercentEncoding else {
-            throw BackupError.invalidDownloadURL
-        }
-
-        guard let networkAuthUnwrapped = networkAuth else {
-            throw BackupError.missingNetworkAuth
-        }
-        
-        backupDownloadProgressTimer?.cancel()
-        PowerAssertionManager.shared.acquire(operation: "BackupsServiceDownload")
-        xpcBackupService.downloadFolderBackup(
-            downloadAt: URLAsString,
-            networkAuth: networkAuthUnwrapped,
-            folderId:folderId,
-            bucketId: deviceBucketId, folderName: folderName ?? "",
-            with: {result, error in
-                PowerAssertionManager.shared.release(operation: "BackupsServiceDownload")
-                self.backupDownloadProgressTimer?.cancel()
-                DispatchQueue.main.async {
-                    self.removeItem(item: itemBackup)
-                }
-                let fallback = (folderName?.isEmpty == false) ? folderName! : (device.plainName ?? "Backup Folder")
-                self.propagateDownloadErrors(
-                    fallbackFilename: fallback,
-                    error: error,
-                    onSuccess: {
-                        self.logger.info("Backup Folder downloaded✅")
-                    }
-                )
-                self.logger.info(["Received backup download response", result, error])
+            if let item {
+                self.backupsItemsInprogress.append(item)
             }
-        )
-        
+            return session
+        }
+    }
+    
+    private func isActive(_ session: UUID) -> Bool {
+        downloadSession == session && !isStoppingDownload
+    }
+    
+    private func finishDownload(session: UUID, status: BackupStatus) {
+        guard downloadSession == session else {
+            return
+        }
         backupDownloadProgressTimer?.cancel()
-        self.backupDownloadProgressTimer = Timer.publish(every: 2, on:.main, in: .common)
-            .autoconnect()
-            .sink(
-             receiveValue: {_ in
-                 self.checkBackupDownloadProgress(xpcBackupService: xpcBackupService)
-            })
-
+        PowerAssertionManager.shared.release(operation: Self.downloadPowerAssertion)
+        backupsItemsInprogress = []
+        downloadSession = nil
+        backupDownloadStatus = isStoppingDownload ? .Idle : status
+        isStoppingDownload = false
+    }
+    
+    private func endDownloadOnConnectionLoss() {
+        DispatchQueue.main.async {
+            guard let session = self.downloadSession else {
+                return
+            }
+            self.logger.error("Lost connection with XPCBackupService during a backup download")
+            self.finishDownload(session: session, status: .Failed)
+        }
     }
     
     func downloadFileBackup(device: Device, downloadAt: URL, fileId: String) async throws {
-        logger.info("Preparint backup file for download")
-        let itemBackup = ItemBackup(itemId: fileId, device: device)
-        
-        DispatchQueue.main.sync {
-            self.backupsItemsInprogress.append(itemBackup)
-        }
-        guard let deviceBucketId = device.bucket else {
-            logger.error("Bucket id is nil")
-            throw BackupError.bucketIdIsNil
-        }
-        
-        logger.info("Setting connection to XPCBackupService...")
-        
-        let xpcBackupService = try await getXPCBackupServiceProtocol(onConnectionIssue: {
-            self.logger.error("❌ XPCBackupService connection interrupted")
-        })
-        
-        logger.info("✅ Connection to XPCBackupService stablished")
-        let configLoader = ConfigLoader()
-        let networkAuth = configLoader.getNetworkAuth()
-        
-        guard let URLAsString = downloadAt.absoluteString.replacingOccurrences(of: "file://", with: "").removingPercentEncoding else {
-            throw BackupError.invalidDownloadURL
-        }
-        
-        guard let networkAuthUnwrapped = networkAuth else {
-            throw BackupError.missingNetworkAuth
-        }
-        
-        PowerAssertionManager.shared.acquire(operation: "BackupsServiceDownload")
-        xpcBackupService.downloadFileBackup(
-            downloadAt: URLAsString,
-            networkAuth: networkAuthUnwrapped,
-            fileId:fileId,
-            bucketId: deviceBucketId,
-            with: {result, error in
-                PowerAssertionManager.shared.release(operation: "BackupsServiceDownload")
-                DispatchQueue.main.async {
-                    self.removeItem(item: itemBackup)
-                }
-                self.propagateDownloadErrors(
-                    fallbackFilename: downloadAt.lastPathComponent,
-                    error: error,
-                    onSuccess: {
-                        self.logger.info("Backup file downloaded✅")
-                    }
+        try await runDownload(
+            device: device,
+            downloadAt: downloadAt,
+            item: ItemBackup(itemId: fileId, device: device),
+            fallbackFilename: downloadAt.lastPathComponent,
+            start: { xpcBackupService, downloadAtPath, networkAuth, bucketId, reply in
+                xpcBackupService.downloadFileBackup(
+                    downloadAt: downloadAtPath,
+                    networkAuth: networkAuth,
+                    fileId: fileId,
+                    bucketId: bucketId,
+                    with: reply
                 )
             }
         )
@@ -782,14 +774,14 @@ class BackupsService: ObservableObject {
         xpcBackupService?.stopBackupUpload()
     }
     
-    func stopBackupDownload() throws {
+    func stopBackupDownload() {
         logger.debug("Going to stop backup download")
-        PowerAssertionManager.shared.release(operation: "BackupsServiceDownload")
         DispatchQueue.main.async {
-            self.backupDownloadStatus = .Idle
+            if self.downloadSession != nil {
+                self.isStoppingDownload = true
+            }
+            self.xpcBackupService?.stopBackupDownload()
         }
-        
-        xpcBackupService?.stopBackupDownload()
     }
     
     private func getXPCBackupServiceProtocol(onConnectionIssue: @escaping () -> Void) async throws -> XPCBackupServiceProtocol {
@@ -799,28 +791,34 @@ class BackupsService: ObservableObject {
 
         let connectionToService = NSXPCConnection(serviceName: "com.internxt.XPCBackupService")
         connectionToService.remoteObjectInterface = NSXPCInterface(with: XPCBackupServiceProtocol.self)
-        connectionToService.interruptionHandler = { [weak self] in
+        connectionToService.interruptionHandler = { [weak self, weak connectionToService] in
             appLogger.error("Connection with XPCBackupsService interrupted")
-            self?.xpcBackupService = nil
+            guard let self, self.xpcConnection === connectionToService else { return }
+            self.xpcBackupService = nil
+            connectionToService?.invalidate()
             onConnectionIssue()
         }
-        connectionToService.invalidationHandler = { [weak self] in
+        connectionToService.invalidationHandler = { [weak self, weak connectionToService] in
             appLogger.error("Connection with XPCBackupsService invalidated")
-            self?.xpcBackupService = nil
-            self?.xpcConnection = nil
+            guard let self, self.xpcConnection === connectionToService else { return }
+            self.xpcBackupService = nil
+            self.xpcConnection = nil
+            self.endDownloadOnConnectionLoss()
             onConnectionIssue()
         }
+        self.xpcConnection = connectionToService
         connectionToService.resume()
 
-        guard let service = connectionToService.remoteObjectProxyWithErrorHandler({ [weak self] error in
+        guard let service = connectionToService.remoteObjectProxyWithErrorHandler({ [weak self, weak connectionToService] error in
             appLogger.error("XPCBackupService error: \(error.localizedDescription)")
-            self?.xpcBackupService = nil
+            guard let self, self.xpcConnection === connectionToService else { return }
+            self.xpcBackupService = nil
+            connectionToService?.invalidate()
             onConnectionIssue()
         }) as? XPCBackupServiceProtocol else {
             throw BackupError.cannotInitializeXPCService
         }
 
-        self.xpcConnection = connectionToService
         self.xpcBackupService = service
         return service
     }
@@ -850,26 +848,19 @@ class BackupsService: ObservableObject {
         }
     }
     
-    private func checkBackupDownloadProgress(xpcBackupService: XPCBackupServiceProtocol) {
-        self.logger.info("Getting download backup progress")
-        xpcBackupService.getBackupDownloadStatus{backupStatusUpdate, error in
-
-            guard let backupDownloadStatus = backupStatusUpdate else {
+    private func checkBackupDownloadProgress(xpcBackupService: XPCBackupServiceProtocol, session: UUID) {
+        xpcBackupService.getBackupDownloadStatus { backupStatusUpdate, error in
+            guard let backupStatusUpdate else {
                 return
             }
             
             DispatchQueue.main.async {
-                if self.backupDownloadStatus != .Done {
-                    self.backupDownloadStatus = backupDownloadStatus.status
+                guard self.downloadSession == session else {
+                    return
                 }
-                self.backupDownloadedItems = backupDownloadStatus.completedSyncs
-                self.backupDownloadProgress = backupDownloadStatus.progress
-                self.logger.info("Backup download is in \(backupDownloadStatus.status) status, \(backupDownloadStatus.completedSyncs) items downloaded")
-            }
-            
-            if(backupDownloadStatus.status == .Done || backupDownloadStatus.status == .Failed) {
-                PowerAssertionManager.shared.release(operation: "BackupsServiceDownload")
-                self.backupDownloadProgressTimer?.cancel()
+                self.backupDownloadedItems = backupStatusUpdate.completedSyncs
+                self.backupDownloadProgress = backupStatusUpdate.progress
+                self.logger.info("Backup download is in \(backupStatusUpdate.status) status, \(backupStatusUpdate.completedSyncs) items downloaded")
             }
         }
     }
@@ -886,11 +877,6 @@ class BackupsService: ObservableObject {
         
     }
     
-    private func removeItem(item: ItemBackup){
-        if let index = backupsItemsInprogress.firstIndex(where: { $0.id == item.id }) {
-            backupsItemsInprogress.remove(at: index)
-        }
-    }
     
     private func showAlert() {
         DistributedNotificationCenter.default().postNotificationName(
