@@ -28,19 +28,8 @@ struct BackupDownloadService {
         backupDownloadProgress.totalUnitCount += Int64(deviceBackupFolders.folders.count)
         for deviceBackupFolder in deviceBackupFolders.folders {
             guard !isStopped else { return }
-            let backupFolderName = deviceBackupFolder.plainName ?? ""
-            let backupFolderURL = self.getURLForItem(baseURL: downloadAt, itemName: backupFolderName)
-            let creationDate = Time.dateFromISOString(deviceBackupFolder.createdAt) ?? Date()
-            try self.createFolder(folderURL: backupFolderURL, creationDate: creationDate)
+            await downloadSubfolder(deviceBackupFolder, parentURL: downloadAt)
             backupDownloadProgress.completedUnitCount += 1
-            guard let deviceBackupFolderUuid = deviceBackupFolder.uuid else {
-                logger.error("❌ Failed to download backup folder cannot get folderUuid from \(backupFolderName)")
-                return
-            }
-            try await self.downloadBackupFolderAtPath(
-                folderId: deviceBackupFolderUuid,
-                downloadAtPath: backupFolderURL
-            )
         }
     }
     
@@ -54,21 +43,7 @@ struct BackupDownloadService {
         for try await backupFolder in folderStream {
             guard !isStopped else { return }
             backupDownloadProgress.totalUnitCount += 1
-
-            let backupFolderName = backupFolder.plainName ?? ""
-            let folderURL = self.getURLForItem(baseURL: downloadAtPath, itemName: backupFolderName)
-            let creationDate = Time.dateFromISOString(backupFolder.createdAt) ?? Date()
-            try self.createFolder(folderURL: folderURL, creationDate: creationDate)
-            logger.info("📁 Folder created at \(folderURL.path)")
-            guard let folderUuid = backupFolder.uuid else {
-                logger.error("❌ Failed to download backup folder cannot get folderUuid from \(backupFolderName)")
-                continue
-            }
-            do {
-                try await self.downloadBackupFolderAtPath(folderId: folderUuid, downloadAtPath: folderURL)
-            } catch {
-                logger.error("❌ Failed to download backup folder \(backupFolderName) at \(downloadAtPath.path): \(error.localizedDescription)")
-            }
+            await downloadSubfolder(backupFolder, parentURL: downloadAtPath)
         }
 
         let fileStream = Paginator.paginate { offset, limit in
@@ -96,6 +71,33 @@ struct BackupDownloadService {
                 backupDownloadProgress.completedUnitCount += 1
             }
         }
+    }
+    
+    private func downloadSubfolder(_ folder: GetFolderFoldersResult, parentURL: URL) async {
+        let name = folder.plainName ?? ""
+        let folderURL = getURLForItem(baseURL: parentURL, itemName: name)
+        do {
+            try createFolder(folderURL: folderURL, creationDate: Time.dateFromISOString(folder.createdAt) ?? Date())
+            logger.info("📁 Folder created at \(folderURL.path)")
+            guard let folderUuid = folder.uuid else {
+                recordFolderError(name: name, parentURL: parentURL, message: "Missing folder uuid")
+                return
+            }
+            try await downloadBackupFolderAtPath(folderId: folderUuid, downloadAtPath: folderURL)
+        } catch {
+            if !isStopped {
+                recordFolderError(name: name, parentURL: parentURL, message: error.localizedDescription)
+            }
+        }
+    }
+    
+    private func recordFolderError(name: String, parentURL: URL, message: String) {
+        logger.error("❌ Failed to download backup folder \(name) at \(parentURL.path): \(message)")
+        BackupErrorFileQueue.shared.append(
+            filename: name,
+            errorMessage: message,
+            relativePath: "\(parentURL.lastPathComponent)/\(name)"
+        )
     }
     
     func downloadFolderBackup(folderId: String, downloadAtPath: URL,folderName: String) async throws {
