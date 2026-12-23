@@ -141,6 +141,8 @@
 		AA628F2A2D4BF73000421CB7 /* OnboardingSlide6View.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA628F292D4BF73000421CB7 /* OnboardingSlide6View.swift */; };
 		AA628F2C2D4BFBA800421CB7 /* OnboardingSlide7View.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA628F2B2D4BFBA800421CB7 /* OnboardingSlide7View.swift */; };
 		AA642CAE2C62B26B0015BBB9 /* BackupConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA642CAD2C62B26B0015BBB9 /* BackupConfigurationManager.swift */; };
+		BB10C0DE2F00000500000002 /* AsyncSemaphore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10C0DE2F00000500000001 /* AsyncSemaphore.swift */; };
+		BB10C0DE2F00000500000003 /* AsyncSemaphore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10C0DE2F00000500000001 /* AsyncSemaphore.swift */; };
 		BB10C0DE2F00000300000002 /* Progress+Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10C0DE2F00000300000001 /* Progress+Units.swift */; };
 		BB10C0DE2F00000300000003 /* Progress+Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10C0DE2F00000300000001 /* Progress+Units.swift */; };
 		BB10C0DE2F00000200000002 /* Paginator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10C0DE2F00000200000001 /* Paginator.swift */; };
@@ -702,6 +704,7 @@
 		AA628F292D4BF73000421CB7 /* OnboardingSlide6View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingSlide6View.swift; sourceTree = "<group>"; };
 		AA628F2B2D4BFBA800421CB7 /* OnboardingSlide7View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingSlide7View.swift; sourceTree = "<group>"; };
 		AA642CAD2C62B26B0015BBB9 /* BackupConfigurationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupConfigurationManager.swift; sourceTree = "<group>"; };
+		BB10C0DE2F00000500000001 /* AsyncSemaphore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncSemaphore.swift; sourceTree = "<group>"; };
 		BB10C0DE2F00000300000001 /* Progress+Units.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Progress+Units.swift"; sourceTree = "<group>"; };
 		BB10C0DE2F00000200000001 /* Paginator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Paginator.swift"; sourceTree = "<group>"; };
 		AA7FC5A32E450CAA0018C333 /* CleanerTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanerTabView.swift; sourceTree = "<group>"; };
@@ -1191,6 +1194,7 @@
 			isa = PBXGroup;
 			children = (
 				AA642CAD2C62B26B0015BBB9 /* BackupConfigurationManager.swift */,
+				BB10C0DE2F00000500000001 /* AsyncSemaphore.swift */,
 				BB10C0DE2F00000300000001 /* Progress+Units.swift */,
 				BB10C0DE2F00000200000001 /* Paginator.swift */,
 			);
@@ -2244,6 +2248,7 @@
 				319436902B9B81BD006F4600 /* BackupTreeNodeSyncResult.swift in Sources */,
 				3120B5662B84F41300F524F1 /* BackupsDeviceService.swift in Sources */,
 				AA642CAE2C62B26B0015BBB9 /* BackupConfigurationManager.swift in Sources */,
+				BB10C0DE2F00000500000002 /* AsyncSemaphore.swift in Sources */,
 				BB10C0DE2F00000300000002 /* Progress+Units.swift in Sources */,
 				BB10C0DE2F00000200000002 /* Paginator.swift in Sources */,
 				31DEAEC12B75143F00E76D53 /* XPCBackupServiceDelegate.swift in Sources */,
@@ -2335,6 +2340,7 @@
 				31F9EF2B2B867E16007DAD86 /* ConfigLoader.swift in Sources */,
 				AAA2F8EE3018030E00F5452C /* BackupsService.swift in Sources */,
 				AAA2F8ED301802C600F5452C /* BackupConfigurationManager.swift in Sources */,
+				BB10C0DE2F00000500000003 /* AsyncSemaphore.swift in Sources */,
 				BB10C0DE2F00000300000003 /* Progress+Units.swift in Sources */,
 				BB10C0DE2F00000200000003 /* Paginator.swift in Sources */,
 				AAC188F12C2231E7007E321A /* MockBackupUploadService.swift in Sources */,
