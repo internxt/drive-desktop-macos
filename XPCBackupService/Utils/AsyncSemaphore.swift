@@ -22,6 +22,12 @@ actor AsyncSemaphore {
     }
 
    
+    func run<T>(_ work: () async throws -> T) async rethrows -> T {
+        await wait()
+        defer { signal() }
+        return try await work()
+    }
+
     func signal() {
         if waiters.isEmpty {
             availableSlots += 1

@@ -17,6 +17,7 @@ struct BackupDownloadService {
     let decrypt: Decrypt
     let backupBucket: String
     let backupDownloadProgress: Progress
+    private let listingSemaphore = AsyncSemaphore(maxConcurrent: 8)
     var isStopped: Bool { backupDownloadProgress.isCancelled }
     
     func stop() {
@@ -42,10 +43,12 @@ struct BackupDownloadService {
     
     private func downloadFiles(folderId: String, downloadAtPath: URL) async throws {
         let fileStream = Paginator.paginate { offset, limit -> [GetFolderFilesResultV2] in
-            guard !isStopped else { return [] }
-            let response = try await backupAPI.getBackupFiles(folderUuid: folderId, offset: offset, limit: limit)
-            backupDownloadProgress.addUnits(Int64(response.files.count))
-            return response.files
+            let files = try await listingSemaphore.run { () -> [GetFolderFilesResultV2] in
+                guard !isStopped else { return [] }
+                return try await backupAPI.getBackupFiles(folderUuid: folderId, offset: offset, limit: limit).files
+            }
+            backupDownloadProgress.addUnits(Int64(files.count))
+            return files
         }
 
         for try await backupFile in fileStream {
@@ -71,19 +74,32 @@ struct BackupDownloadService {
     
     private func downloadSubfolders(folderId: String, downloadAtPath: URL) async throws {
         let folderStream = Paginator.paginate { offset, limit -> [GetFolderFoldersResult] in
-            guard !isStopped else { return [] }
-            let response = try await backupAPI.getBackupChilds(folderUuid: folderId, offset: offset, limit: limit)
-            backupDownloadProgress.addUnits(Int64(response.folders.count))
-            return response.folders
+            let folders = try await listingSemaphore.run { () -> [GetFolderFoldersResult] in
+                guard !isStopped else { return [] }
+                return try await backupAPI.getBackupChilds(folderUuid: folderId, offset: offset, limit: limit).folders
+            }
+            backupDownloadProgress.addUnits(Int64(folders.count))
+            return folders
         }
 
-        for try await backupFolder in folderStream {
-            guard !isStopped else { return }
-            await downloadSubfolder(backupFolder, parentURL: downloadAtPath)
+        let listingError = await withTaskGroup(of: Void.self, returning: Error?.self) { group in
+            do {
+                for try await backupFolder in folderStream {
+                    guard !isStopped else { return nil }
+                    group.addTask { await downloadSubfolder(backupFolder, parentURL: downloadAtPath) }
+                }
+                return nil
+            } catch {
+                return error
+            }
+        }
+        if let listingError {
+            throw listingError
         }
     }
     
     private func downloadSubfolder(_ folder: GetFolderFoldersResult, parentURL: URL) async {
+        guard !isStopped else { return }
         let folderURL = getURLForItem(baseURL: parentURL, itemName: folder.plainName ?? "")
         defer { backupDownloadProgress.completeUnit() }
         do {
