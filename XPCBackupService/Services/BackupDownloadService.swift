@@ -24,6 +24,8 @@ struct BackupDownloadService {
     }
     
     func downloadDeviceBackup(deviceUuid: String, downloadAt: URL) async throws {
+        backupDownloadProgress.totalUnitCount += 1
+        defer { backupDownloadProgress.totalUnitCount -= 1 }
         try await downloadSubfolders(folderId: deviceUuid, downloadAtPath: downloadAt)
     }
     
@@ -114,6 +116,8 @@ struct BackupDownloadService {
     }
     
     func downloadFolderBackup(folderId: String, downloadAtPath: URL,folderName: String) async throws {
+        backupDownloadProgress.totalUnitCount += 1
+        defer { backupDownloadProgress.totalUnitCount -= 1 }
         if folderName.isEmpty {
             try await self.downloadBackupFolderAtPath(
                 folderId: folderId,
