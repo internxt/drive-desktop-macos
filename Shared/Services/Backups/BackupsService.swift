@@ -74,7 +74,6 @@ class BackupsService: ObservableObject {
     private var backupUploadProgressTimer: AnyCancellable?
     private var backupDownloadProgressTimer: AnyCancellable?
     private var downloadSession: UUID? = nil
-    private var downloadSessionItem: ItemBackup? = nil
     @Published private(set) var isStoppingDownload = false
     @Published var currentBackupState: BackupState = .active
     private let LAST_BACKUP_TIME_KEY = "INTERNXT_LAST_BACKUP_TIME_KEY"
@@ -602,7 +601,6 @@ class BackupsService: ObservableObject {
             downloadAt: downloadAt,
             item: ItemBackup(itemId: folderId, device: device),
             fallbackFilename: fallback,
-            onSuccess: { self.logger.info("Backup Folder downloaded✅") },
             start: { xpcBackupService, downloadAtPath, networkAuth, bucketId, reply in
                 xpcBackupService.downloadFolderBackup(
                     downloadAt: downloadAtPath,
@@ -621,7 +619,7 @@ class BackupsService: ObservableObject {
         downloadAt: URL,
         item: ItemBackup? = nil,
         fallbackFilename: String,
-        onSuccess: @escaping () -> Void,
+        onSuccess: (() -> Void)? = nil,
         start: @escaping (XPCBackupServiceProtocol, String, String, String, @escaping (String?, String?) -> Void) -> Void
     ) async throws {
         guard let session = await beginDownload(device: device, item: item) else {
@@ -656,16 +654,14 @@ class BackupsService: ObservableObject {
                 PowerAssertionManager.shared.acquire(operation: "BackupsServiceDownload")
                 start(xpcBackupService, downloadAtPath, networkAuth, bucketId) { result, error in
                     self.logger.info(["Received backup download response", result, error])
-                    if error == "stopped" {
-                        self.finishDownload(session: session, status: .Idle)
-                        return
-                    }
-                    let status = self.propagateDownloadErrors(
+                    let status = error == "stopped" ? .Idle : self.propagateDownloadErrors(
                         fallbackFilename: fallbackFilename,
                         error: error,
                         onSuccess: onSuccess
                     )
-                    self.finishDownload(session: session, status: status)
+                    DispatchQueue.main.async {
+                        self.finishDownload(session: session, status: status)
+                    }
                 }
                 
                 self.backupDownloadProgressTimer = Timer.publish(every: 2, on: .main, in: .common)
@@ -675,15 +671,12 @@ class BackupsService: ObservableObject {
                     }
             }
         } catch {
-            let wasStopped = await MainActor.run { () -> Bool in
-                let stopping = self.isStoppingDownload
-                self.finishDownload(session: session, status: stopping ? .Idle : .Failed)
-                return stopping
+            let wasStopped = await MainActor.run {
+                self.finishDownload(session: session, status: .Failed)
             }
-            if wasStopped {
-                return
+            if !wasStopped {
+                throw error
             }
-            throw error
         }
     }
     
@@ -694,7 +687,6 @@ class BackupsService: ObservableObject {
             }
             let session = UUID()
             self.downloadSession = session
-            self.downloadSessionItem = item
             self.isStoppingDownload = false
             self.deviceDownloading = device
             self.backupDownloadStatus = .InProgress
@@ -707,23 +699,19 @@ class BackupsService: ObservableObject {
         }
     }
     
-    private func finishDownload(session: UUID, status: BackupStatus) {
-        guard Thread.isMainThread else {
-            DispatchQueue.main.async { self.finishDownload(session: session, status: status) }
-            return
-        }
+    @discardableResult
+    private func finishDownload(session: UUID, status: BackupStatus) -> Bool {
         guard downloadSession == session else {
-            return
+            return true
         }
+        let wasStopped = isStoppingDownload
         backupDownloadProgressTimer?.cancel()
         PowerAssertionManager.shared.release(operation: "BackupsServiceDownload")
-        if let item = downloadSessionItem {
-            removeItem(item: item)
-        }
+        backupsItemsInprogress = []
         downloadSession = nil
-        downloadSessionItem = nil
         isStoppingDownload = false
-        backupDownloadStatus = status
+        backupDownloadStatus = wasStopped ? .Idle : status
+        return wasStopped
     }
     
     private func endDownloadOnConnectionLoss() {
@@ -732,7 +720,7 @@ class BackupsService: ObservableObject {
                 return
             }
             self.logger.error("Lost connection with XPCBackupService during a backup download")
-            self.finishDownload(session: session, status: self.isStoppingDownload ? .Idle : .Failed)
+            self.finishDownload(session: session, status: .Failed)
         }
     }
     
@@ -742,7 +730,6 @@ class BackupsService: ObservableObject {
             downloadAt: downloadAt,
             item: ItemBackup(itemId: fileId, device: device),
             fallbackFilename: downloadAt.lastPathComponent,
-            onSuccess: { self.logger.info("Backup file downloaded✅") },
             start: { xpcBackupService, downloadAtPath, networkAuth, bucketId, reply in
                 xpcBackupService.downloadFileBackup(
                     downloadAt: downloadAtPath,

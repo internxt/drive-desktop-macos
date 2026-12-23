@@ -17,12 +17,10 @@ struct BackupDownloadService {
     let decrypt: Decrypt
     let backupBucket: String
     let backupDownloadProgress: Progress
-    private let stopFlag = StopFlag()
-    
-    var isStopped: Bool { stopFlag.isStopped }
+    var isStopped: Bool { backupDownloadProgress.isCancelled }
     
     func stop() {
-        stopFlag.stop()
+        backupDownloadProgress.cancel()
     }
     
     func downloadDeviceBackup(deviceUuid: String, downloadAt: URL) async throws {
@@ -124,7 +122,6 @@ struct BackupDownloadService {
     }
     
     func downloadFile(fileId: String, bucketId: String, downloadAt: URL) {
-        guard !isStopped else { return }
         let downloadFileOperation = BackupDownloadItemOperation(
             networkFacade: self.networkFacade,
             bucketId: bucketId,
@@ -134,9 +131,6 @@ struct BackupDownloadService {
             backupDownloadProgress: self.backupDownloadProgress
         )
         self.downloadOperationQueue.addOperation(downloadFileOperation)
-        if isStopped {
-            downloadFileOperation.cancel()
-        }
     }
     
 
@@ -157,22 +151,5 @@ struct BackupDownloadService {
     
     func decryptName(name: String, bucketId: String) throws -> String {
         return try decrypt.decrypt(base64String: name, password: DecryptUtils().getDecryptPassword(bucketId: bucketId))
-    }
-}
-
-private final class StopFlag {
-    private let lock = NSLock()
-    private var stopped = false
-    
-    var isStopped: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return stopped
-    }
-    
-    func stop() {
-        lock.lock()
-        stopped = true
-        lock.unlock()
     }
 }

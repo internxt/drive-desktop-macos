@@ -28,6 +28,7 @@ class BackupDownloadItemOperation: AsyncOperation, @unchecked Sendable {
     
     
     override func performAsyncTask() async throws -> Void {
+        guard !backupDownloadProgress.isCancelled else { return }
         let encryptedFileURL = self.encryptedContentURL.appendingPathComponent(UUID().uuidString)
         defer {
             logger.info("🧹 Cleaning up encrypted file...")
@@ -50,9 +51,7 @@ class BackupDownloadItemOperation: AsyncOperation, @unchecked Sendable {
             backupDownloadProgress.completedUnitCount += 1
             logger.info("✅ File downloaded at \(downloadAt.path)")
         } catch {
-            if isCancelled {
-                logger.info("Download cancelled for file at \(downloadAt.path)")
-            } else if downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS {
+            if downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS {
                 logger.error("❌ Failed to download file at \(downloadAt.path): \(error.getErrorDescription())")
                 let parentFolderName = downloadAt.deletingLastPathComponent().lastPathComponent
                 let relativePath = parentFolderName.isEmpty ? downloadAt.lastPathComponent : "\(parentFolderName)/\(downloadAt.lastPathComponent)"

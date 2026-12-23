@@ -325,9 +325,6 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
         logger.debug("STOP BACKUP DOWNLOAD")
         self.backupDownloadStatus = .Stopped
         self.backupDownloadService?.stop()
-        self.downloadOperationQueue.operations
-            .filter { $0 is BackupDownloadItemOperation }
-            .forEach { $0.cancel() }
     }
     
     
