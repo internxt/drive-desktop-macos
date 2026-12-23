@@ -28,7 +28,19 @@ struct BackupDownloadService {
     }
     
     func downloadBackupFolderAtPath(folderId: String, downloadAtPath: URL) async throws {
-      
+        var filesError: Error? = nil
+        do {
+            try await downloadFiles(folderId: folderId, downloadAtPath: downloadAtPath)
+        } catch {
+            filesError = error
+        }
+        try await downloadSubfolders(folderId: folderId, downloadAtPath: downloadAtPath)
+        if let filesError {
+            throw filesError
+        }
+    }
+    
+    private func downloadFiles(folderId: String, downloadAtPath: URL) async throws {
         let fileStream = Paginator.paginate { offset, limit -> [GetFolderFilesResultV2] in
             guard !isStopped else { return [] }
             let response = try await backupAPI.getBackupFiles(folderUuid: folderId, offset: offset, limit: limit)
@@ -55,8 +67,6 @@ struct BackupDownloadService {
                 backupDownloadProgress.completedUnitCount += 1
             }
         }
-
-        try await downloadSubfolders(folderId: folderId, downloadAtPath: downloadAtPath)
     }
     
     private func downloadSubfolders(folderId: String, downloadAtPath: URL) async throws {
