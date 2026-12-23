@@ -315,15 +315,12 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
             case "WORKSPACE_LEFT":
                 self.logger.info("Workspace LEFT Event Received")
                 await workspaceLeft()
+            case "PLAN_UPDATED":
+                self.logger.info("Plan Updated Event Received")
+                await FeaturesService.shared.pollUntilFeaturesChange()
+                await self.usageManager.updateUsage()
             default:
-                self.logger.info("Update Info Event Received")
-                await withTaskGroup(of: Void.self) { group in
-                    group.addTask { await FeaturesService.shared.fetchFeaturesStatus() }
-                    group.addTask { await self.usageManager.updateUsage() }
-                    group.addTask { await self.antivirusManager.fetchAntivirusStatus() }
-                    group.addTask { await self.backupsService.fetchBackupStatus()}
-                    
-                }
+                self.logger.info("Unknown push event received: \(event)")
             }
             completion()
         }
@@ -396,7 +393,6 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         await backupsService.loadAllDevices()
         self.logger.info("✅ Backups devices loaded")
         backupsService.loadFoldersToBackup()
-        self.scheduledManager.resumeBackupScheduler()
     }
     
     private func checkVolumeAndEjectIfNeeded() {
@@ -521,6 +517,8 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
         }
         
         Task {
+            let featuresFetch = Task { await FeaturesService.shared.fetchFeaturesStatus() }
+            
             await withTaskGroup(of: Void.self) { group in
                
                 group.addTask {
@@ -530,7 +528,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 
              
                 group.addTask {
-                    await FeaturesService.shared.fetchFeaturesStatus()
+                    await featuresFetch.value
                     if FeaturesService.shared.cleanerEnabled {
                         await self.cleanerService.ensureHelperInstalled()
                     } else {
@@ -539,8 +537,12 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 }
                 
                 group.addTask {
+                    await featuresFetch.value
                     await self.initializeBackups()
-                    await self.backupsService.fetchBackupStatus()
+                    await MainActor.run {
+                        guard self.authManager.isLoggedIn else { return }
+                        self.scheduledManager.startBackupScheduling()
+                    }
                 }
                 
                 group.addTask {
@@ -591,7 +593,10 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     }
     
     private func logoutSuccess(reason: SignOutReason?) {
-        FeaturesService.shared.clearCachedFeatures()
+        Task { @MainActor in
+            self.scheduledManager.stopBackupScheduling()
+            FeaturesService.shared.resetFeatures()
+        }
         Task { @MainActor in self.mailBridgeService.reset() }
         Task { @MainActor in self.vpnService.reset() }
         FileLimitsService.shared.stopPolling()

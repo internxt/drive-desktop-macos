@@ -37,6 +37,7 @@ enum BackupError: Error {
     case invalidDownloadURL
     case missingNetworkAuth
     case storageFull
+    case featureNotEnabled
 }
 
 enum BackupDevicesFetchingStatus {
@@ -514,6 +515,8 @@ class BackupsService: ObservableObject {
     }
 
     func startBackup(onProgress: @escaping (Double) -> Void) async throws {
+        try ensureBackupEnabled()
+        
         logger.info("Backup started")
         logger.info("Going to backup folders \(self.foldersToBackup)")
         
@@ -542,6 +545,7 @@ class BackupsService: ObservableObject {
         })
         
         logger.info("✅ Connection to XPCBackupService stablished")
+        try ensureBackupEnabled()
         let configLoader = ConfigLoader()
         let networkAuth = configLoader.getNetworkAuth()
     
@@ -758,6 +762,16 @@ class BackupsService: ObservableObject {
         )
     }
 
+    private func ensureBackupEnabled() throws {
+        guard FeaturesService.shared.backupEnabled else {
+            logger.error("Backups are not enabled for this user, cannot start one.")
+            DispatchQueue.main.async {
+                self.backupUploadStatus = .Idle
+            }
+            throw BackupError.featureNotEnabled
+        }
+    }
+    
     func stopBackupUpload() throws {
         logger.debug("Going to stop backup upload")
         PowerAssertionManager.shared.release(operation: "BackupsServiceUpload")
@@ -888,7 +902,7 @@ class BackupsService: ObservableObject {
     }
 
     @MainActor
-    func fetchBackupStatus() async {
+    func fetchBackupStatus() {
         self.currentBackupState = FeaturesService.shared.backupState
         
         if !FeaturesService.shared.backupEnabled {
