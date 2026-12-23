@@ -60,17 +60,14 @@ struct BackupDownloadService {
             let creationDate = Time.dateFromISOString(backupFolder.createdAt) ?? Date()
             try self.createFolder(folderURL: folderURL, creationDate: creationDate)
             logger.info("📁 Folder created at \(folderURL.path)")
-            Task {
-                do {
-                    
-                    guard let folderUuid = backupFolder.uuid else {
-                        logger.error("❌ Failed to download backup folder cannot get folderUuid from \(backupFolderName)")
-                        return
-                    }
-                    try await self.downloadBackupFolderAtPath(folderId: folderUuid, downloadAtPath: folderURL)
-                } catch {
-                    logger.error("❌ Failed to download backup folder \(backupFolderName) at \(downloadAtPath.path): \(error.localizedDescription)")
-                }
+            guard let folderUuid = backupFolder.uuid else {
+                logger.error("❌ Failed to download backup folder cannot get folderUuid from \(backupFolderName)")
+                continue
+            }
+            do {
+                try await self.downloadBackupFolderAtPath(folderId: folderUuid, downloadAtPath: folderURL)
+            } catch {
+                logger.error("❌ Failed to download backup folder \(backupFolderName) at \(downloadAtPath.path): \(error.localizedDescription)")
             }
         }
 
