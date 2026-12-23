@@ -111,6 +111,8 @@
 		AA510C1A2F00000100A88B9F /* ThumbnailRequestCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C182F00000100A88B9F /* ThumbnailRequestCoordinator.swift */; };
 		AA510C1C2F00000100A88B9F /* ThumbnailInFlightCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C1B2F00000100A88B9F /* ThumbnailInFlightCoordinator.swift */; };
 		AA510C1D2F00000100A88B9F /* ThumbnailInFlightCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C1B2F00000100A88B9F /* ThumbnailInFlightCoordinator.swift */; };
+		AA510C1F2F00000100A88B9F /* ThumbnailFolderLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C1E2F00000100A88B9F /* ThumbnailFolderLoader.swift */; };
+		AA510C202F00000100A88B9F /* ThumbnailFolderLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C1E2F00000100A88B9F /* ThumbnailFolderLoader.swift */; };
 		AA510C222F00000100A88B9F /* ThumbnailCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C212F00000100A88B9F /* ThumbnailCoreTests.swift */; };
 		AA510C242F00000100A88B9F /* ThumbnailCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C232F00000100A88B9F /* ThumbnailCacheTests.swift */; };
 		AA510C262F00000100A88B9F /* ThumbnailCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C252F00000100A88B9F /* ThumbnailCoordinatorTests.swift */; };
@@ -695,6 +697,7 @@
 		AA510C152F00000100A88B9F /* AsyncConcurrencyLimiter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncConcurrencyLimiter.swift; sourceTree = "<group>"; };
 		AA510C182F00000100A88B9F /* ThumbnailRequestCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailRequestCoordinator.swift; sourceTree = "<group>"; };
 		AA510C1B2F00000100A88B9F /* ThumbnailInFlightCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailInFlightCoordinator.swift; sourceTree = "<group>"; };
+		AA510C1E2F00000100A88B9F /* ThumbnailFolderLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailFolderLoader.swift; sourceTree = "<group>"; };
 		AA510C212F00000100A88B9F /* ThumbnailCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailCoreTests.swift; sourceTree = "<group>"; };
 		AA510C232F00000100A88B9F /* ThumbnailCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailCacheTests.swift; sourceTree = "<group>"; };
 		AA510C252F00000100A88B9F /* ThumbnailCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailCoordinatorTests.swift; sourceTree = "<group>"; };
@@ -1451,6 +1454,7 @@
 				AA510C152F00000100A88B9F /* AsyncConcurrencyLimiter.swift */,
 				AA510C182F00000100A88B9F /* ThumbnailRequestCoordinator.swift */,
 				AA510C1B2F00000100A88B9F /* ThumbnailInFlightCoordinator.swift */,
+				AA510C1E2F00000100A88B9F /* ThumbnailFolderLoader.swift */,
 			);
 			path = Files;
 			sourceTree = "<group>";
@@ -2323,6 +2327,7 @@
 				AA510C032F00000100A88B9F /* ThumbnailCache.swift in Sources */,
 				AA510C242F00000100A88B9F /* ThumbnailCacheTests.swift in Sources */,
 				AA510C1D2F00000100A88B9F /* ThumbnailInFlightCoordinator.swift in Sources */,
+				AA510C202F00000100A88B9F /* ThumbnailFolderLoader.swift in Sources */,
 				AA510C262F00000100A88B9F /* ThumbnailCoordinatorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2593,6 +2598,7 @@
 				AA510C162F00000100A88B9F /* AsyncConcurrencyLimiter.swift in Sources */,
 				AA510C192F00000100A88B9F /* ThumbnailRequestCoordinator.swift in Sources */,
 				AA510C1C2F00000100A88B9F /* ThumbnailInFlightCoordinator.swift in Sources */,
+				AA510C1F2F00000100A88B9F /* ThumbnailFolderLoader.swift in Sources */,
 				AAF71A672CDF114500476000 /* CreateFolderWorkspaceUseCase.swift in Sources */,
 				E16ECC152A9508B10093D3ED /* ErrorUtils.swift in Sources */,
 				AA825F982CF9049E0058B30A /* GetRemoteChangesUseCaseWorkspace.swift in Sources */,
