@@ -24,12 +24,7 @@ struct BackupDownloadService {
     }
     
     func downloadDeviceBackup(deviceUuid: String, downloadAt: URL) async throws {
-        let deviceBackupFolders = try await backupAPI.getBackupChilds(folderUuid: deviceUuid)
-        backupDownloadProgress.totalUnitCount += Int64(deviceBackupFolders.folders.count)
-        for deviceBackupFolder in deviceBackupFolders.folders {
-            guard !isStopped else { return }
-            await downloadSubfolder(deviceBackupFolder, parentURL: downloadAt)
-        }
+        try await downloadSubfolders(folderId: deviceUuid, downloadAtPath: downloadAt)
     }
     
     func downloadBackupFolderAtPath(folderId: String, downloadAtPath: URL) async throws {
@@ -61,6 +56,10 @@ struct BackupDownloadService {
             }
         }
 
+        try await downloadSubfolders(folderId: folderId, downloadAtPath: downloadAtPath)
+    }
+    
+    private func downloadSubfolders(folderId: String, downloadAtPath: URL) async throws {
         let folderStream = Paginator.paginate { offset, limit -> [GetFolderFoldersResult] in
             guard !isStopped else { return [] }
             let response = try await backupAPI.getBackupChilds(folderUuid: folderId, offset: offset, limit: limit)
