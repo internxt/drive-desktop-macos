@@ -81,6 +81,13 @@ class ScheduledBackupManager : ObservableObject{
     }
     
     @MainActor
+    func stopBackupScheduling() {
+        backupFeatureObservation?.cancel()
+        backupFeatureObservation = nil
+        cancelScheduledBackups()
+    }
+    
+    @MainActor
     private func applyBackupFeature(isEnabled: Bool) {
         if isEnabled {
             resumeBackupScheduler()

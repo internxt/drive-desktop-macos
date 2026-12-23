@@ -515,10 +515,7 @@ class BackupsService: ObservableObject {
     }
 
     func startBackup(onProgress: @escaping (Double) -> Void) async throws {
-        guard FeaturesService.shared.backupEnabled else {
-            logger.error("Backups are not enabled for this user, cannot start one.")
-            throw BackupError.featureNotEnabled
-        }
+        try ensureBackupEnabled()
         
         logger.info("Backup started")
         logger.info("Going to backup folders \(self.foldersToBackup)")
@@ -548,6 +545,7 @@ class BackupsService: ObservableObject {
         })
         
         logger.info("✅ Connection to XPCBackupService stablished")
+        try ensureBackupEnabled()
         let configLoader = ConfigLoader()
         let networkAuth = configLoader.getNetworkAuth()
     
@@ -764,6 +762,16 @@ class BackupsService: ObservableObject {
         )
     }
 
+    private func ensureBackupEnabled() throws {
+        guard FeaturesService.shared.backupEnabled else {
+            logger.error("Backups are not enabled for this user, cannot start one.")
+            DispatchQueue.main.async {
+                self.backupUploadStatus = .Idle
+            }
+            throw BackupError.featureNotEnabled
+        }
+    }
+    
     func stopBackupUpload() throws {
         logger.debug("Going to stop backup upload")
         PowerAssertionManager.shared.release(operation: "BackupsServiceUpload")

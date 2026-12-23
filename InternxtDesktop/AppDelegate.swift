@@ -538,7 +538,10 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 group.addTask {
                     await featuresFetch.value
                     await self.initializeBackups()
-                    await self.scheduledManager.startBackupScheduling()
+                    await MainActor.run {
+                        guard self.authManager.isLoggedIn else { return }
+                        self.scheduledManager.startBackupScheduling()
+                    }
                 }
                 
                 group.addTask {
@@ -589,7 +592,10 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     }
     
     private func logoutSuccess(reason: SignOutReason?) {
-        Task { @MainActor in FeaturesService.shared.resetFeatures() }
+        Task { @MainActor in
+            self.scheduledManager.stopBackupScheduling()
+            FeaturesService.shared.resetFeatures()
+        }
         Task { @MainActor in self.mailBridgeService.reset() }
         Task { @MainActor in self.vpnService.reset() }
         FileLimitsService.shared.stopPolling()
