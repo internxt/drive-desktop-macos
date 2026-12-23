@@ -95,7 +95,7 @@ class BackupsService: ObservableObject {
 
     func clean() throws {
         try self.stopBackupUpload()
-        try self.stopBackupDownload()
+        self.stopBackupDownload()
         DispatchQueue.main.async {
             if let session = self.downloadSession {
                 self.finishDownload(session: session, status: .Idle)
@@ -774,7 +774,7 @@ class BackupsService: ObservableObject {
         xpcBackupService?.stopBackupUpload()
     }
     
-    func stopBackupDownload() throws {
+    func stopBackupDownload() {
         logger.debug("Going to stop backup download")
         DispatchQueue.main.async {
             if self.downloadSession != nil {

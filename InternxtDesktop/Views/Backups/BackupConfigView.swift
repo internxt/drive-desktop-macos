@@ -193,18 +193,8 @@ struct BackupConfigView: View {
     
     var StopDownloadButton: some View {
         AppButton(title: "BACKUP_DOWNLOAD_STOP", onClick: {
-            stopBackupDownload()
+            backupsService.stopBackupDownload()
         }, type: .danger, isEnabled: !backupsService.isStoppingDownload, isExpanded: true)
-    }
-    
-    func stopBackupDownload() {
-        Task {
-            do {
-                try backupsService.stopBackupDownload()
-            } catch {
-                error.reportToSentry()
-            }
-        }
     }
     
     func downloadBackup() {
