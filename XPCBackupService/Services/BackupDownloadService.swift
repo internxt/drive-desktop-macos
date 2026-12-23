@@ -44,12 +44,12 @@ struct BackupDownloadService {
         let fileStream = Paginator.paginate { offset, limit -> [GetFolderFilesResultV2] in
             guard !isStopped else { return [] }
             let response = try await backupAPI.getBackupFiles(folderUuid: folderId, offset: offset, limit: limit)
+            backupDownloadProgress.totalUnitCount += Int64(response.files.count)
             return response.files
         }
 
         for try await backupFile in fileStream {
             guard !isStopped else { return }
-            backupDownloadProgress.totalUnitCount += 1
 
             let backupFileName = backupFile.plainName
             logger.info("📄 Filename to download \(backupFileName)")
@@ -73,12 +73,12 @@ struct BackupDownloadService {
         let folderStream = Paginator.paginate { offset, limit -> [GetFolderFoldersResult] in
             guard !isStopped else { return [] }
             let response = try await backupAPI.getBackupChilds(folderUuid: folderId, offset: offset, limit: limit)
+            backupDownloadProgress.totalUnitCount += Int64(response.folders.count)
             return response.folders
         }
 
         for try await backupFolder in folderStream {
             guard !isStopped else { return }
-            backupDownloadProgress.totalUnitCount += 1
             await downloadSubfolder(backupFolder, parentURL: downloadAtPath)
         }
     }
