@@ -31,12 +31,12 @@ struct BackupDownloadService {
         do {
             try await downloadFiles(folderId: folderId, downloadAtPath: downloadAtPath)
         } catch {
-            recordFolderError(at: downloadAtPath, message: error.localizedDescription)
+            recordListingError(at: downloadAtPath, error: error)
         }
         do {
             try await downloadSubfolders(folderId: folderId, downloadAtPath: downloadAtPath)
         } catch {
-            recordFolderError(at: downloadAtPath, message: error.localizedDescription)
+            recordListingError(at: downloadAtPath, error: error)
         }
     }
     
@@ -98,6 +98,12 @@ struct BackupDownloadService {
             return
         }
         await downloadBackupFolderAtPath(folderId: folderUuid, downloadAtPath: folderURL)
+    }
+    
+    private func recordListingError(at folderURL: URL, error: Error) {
+        guard !isStopped else { return }
+        error.reportToSentry()
+        recordFolderError(at: folderURL, message: error.localizedDescription)
     }
     
     private func recordFolderError(at folderURL: URL, message: String) {
