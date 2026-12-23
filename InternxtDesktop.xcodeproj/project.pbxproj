@@ -171,6 +171,7 @@
 		AA9B1BA12FB4094D000E582A /* FileSizeLimitDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9B1BA02FB4094D000E582A /* FileSizeLimitDialogView.swift */; };
 		AA9DF5452EDF6B2E00D1FE52 /* PackageFileHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9DF5442EDF6B2E00D1FE52 /* PackageFileHandle.swift */; };
 		AAA2F8E43017FB2100F5452C /* BackupUploadServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA2F8E33017FB2100F5452C /* BackupUploadServiceTests.swift */; };
+		BB10C0DE2F00000100000001 /* PaginatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB10C0DE2F00000100000002 /* PaginatorTests.swift */; };
 		AAA2F8E83017FF0100F5452C /* RealmSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AAA2F8E73017FF0100F5452C /* RealmSwift */; };
 		AAA2F8EA3017FF0700F5452C /* CocoaLumberjack in Frameworks */ = {isa = PBXBuildFile; productRef = AAA2F8E93017FF0700F5452C /* CocoaLumberjack */; };
 		AAA2F8EC301800EE00F5452C /* CocoaLumberjackSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AAA2F8EB301800EE00F5452C /* CocoaLumberjackSwift */; };
@@ -717,6 +718,7 @@
 		AA9B1BA02FB4094D000E582A /* FileSizeLimitDialogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSizeLimitDialogView.swift; sourceTree = "<group>"; };
 		AA9DF5442EDF6B2E00D1FE52 /* PackageFileHandle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackageFileHandle.swift; sourceTree = "<group>"; };
 		AAA2F8E33017FB2100F5452C /* BackupUploadServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupUploadServiceTests.swift; sourceTree = "<group>"; };
+		BB10C0DE2F00000100000002 /* PaginatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaginatorTests.swift; sourceTree = "<group>"; };
 		AAA666672D402F2900C2B9DF /* CustomModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomModalView.swift; sourceTree = "<group>"; };
 		AAA666692D40380800C2B9DF /* FileSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSelectionView.swift; sourceTree = "<group>"; };
 		AAA6666D2D40684500C2B9DF /* libjson-c.5.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = "libjson-c.5.dylib"; sourceTree = "<group>"; };
@@ -1492,6 +1494,7 @@
 			children = (
 				E15F8C342B762BAF00C60EFA /* BackupTreeGeneratorTests.swift */,
 				AAA2F8E33017FB2100F5452C /* BackupUploadServiceTests.swift */,
+				BB10C0DE2F00000100000002 /* PaginatorTests.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -2324,6 +2327,7 @@
 				AA9B1B9E2FB2D342000E582A /* FileSizeLimitNotifier.swift in Sources */,
 				AA0B47AB2C24D9E90036FE1A /* BackupDownloadItemOperation.swift in Sources */,
 				AAA2F8E43017FB2100F5452C /* BackupUploadServiceTests.swift in Sources */,
+				BB10C0DE2F00000100000001 /* PaginatorTests.swift in Sources */,
 				E1D24AFA2C0DA4100009EC83 /* SyncedNode.swift in Sources */,
 				E15F8C352B762BAF00C60EFA /* BackupTreeGeneratorTests.swift in Sources */,
 				E1D24AFC2C0DA4270009EC83 /* BackupTreeNodeSyncResult.swift in Sources */,
