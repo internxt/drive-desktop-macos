@@ -281,7 +281,9 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
         Task {
             var failure: Error? = nil
             do {
-                try await download(backupDownloadService)
+                try await backupDownloadProgress.keepOpen {
+                    try await download(backupDownloadService)
+                }
             } catch {
                 failure = error
                 if !backupDownloadService.isStopped {
@@ -339,7 +341,7 @@ public class XPCBackupService: NSObject, XPCBackupServiceProtocol {
     
     @objc func downloadFileBackup(downloadAt downloadAtURL: String, networkAuth: String, fileId: String, bucketId: String, with reply: @escaping (String?, String?) -> Void) {
         runDownload(operation: "DownloadFileBackup", networkAuth: networkAuth, bucketId: bucketId, reply: reply) { service in
-            service.backupDownloadProgress.totalUnitCount = 1
+            service.backupDownloadProgress.addUnits(1)
             service.downloadFile(fileId: fileId, bucketId: bucketId, downloadAt: URL(fileURLWithPath: downloadAtURL))
         }
     }

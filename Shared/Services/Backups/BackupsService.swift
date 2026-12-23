@@ -723,6 +723,9 @@ class BackupsService: ObservableObject {
         backupsItemsInprogress = []
         downloadSession = nil
         backupDownloadStatus = isStoppingDownload ? .Idle : status
+        if backupDownloadStatus == .Done {
+            backupDownloadProgress = 1
+        }
         isStoppingDownload = false
     }
     

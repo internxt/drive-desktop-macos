@@ -48,7 +48,7 @@ class BackupDownloadItemOperation: AsyncOperation, @unchecked Sendable {
                 debug: true
             )
             
-            backupDownloadProgress.completedUnitCount += 1
+            backupDownloadProgress.completeUnit()
             logger.info("✅ File downloaded at \(downloadAt.path)")
         } catch {
             if downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS {
@@ -60,6 +60,7 @@ class BackupDownloadItemOperation: AsyncOperation, @unchecked Sendable {
                     errorMessage: error.getErrorDescription(),
                     relativePath: relativePath
                 )
+                backupDownloadProgress.completeUnit()
             } else {
                 logger.error("🔄 Retrying file download, attempt #\(downloadAttempts) for file at \(downloadAt.path)")
                 try? await self.performAsyncTask()
