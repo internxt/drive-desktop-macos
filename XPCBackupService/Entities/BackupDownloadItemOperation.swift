@@ -50,7 +50,9 @@ class BackupDownloadItemOperation: AsyncOperation, @unchecked Sendable {
             backupDownloadProgress.completedUnitCount += 1
             logger.info("✅ File downloaded at \(downloadAt.path)")
         } catch {
-            if downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS {
+            if isCancelled {
+                logger.info("Download cancelled for file at \(downloadAt.path)")
+            } else if downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS {
                 logger.error("❌ Failed to download file at \(downloadAt.path): \(error.getErrorDescription())")
                 let parentFolderName = downloadAt.deletingLastPathComponent().lastPathComponent
                 let relativePath = parentFolderName.isEmpty ? downloadAt.lastPathComponent : "\(parentFolderName)/\(downloadAt.lastPathComponent)"

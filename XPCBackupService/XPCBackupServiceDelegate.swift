@@ -15,6 +15,10 @@ class XPCBackupServiceDelegate: NSObject, NSXPCListenerDelegate {
         let exportedOption = XPCBackupService()
         newConnection.exportedInterface = NSXPCInterface(with: XPCBackupServiceProtocol.self)
         newConnection.exportedObject = exportedOption
+        newConnection.invalidationHandler = { [logger] in
+            logger.info("Connection with the app closed, ending every backup operation")
+            exit(0)
+        }
         newConnection.resume()
         return true
     }

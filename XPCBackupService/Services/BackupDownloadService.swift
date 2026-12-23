@@ -17,11 +17,19 @@ struct BackupDownloadService {
     let decrypt: Decrypt
     let backupBucket: String
     let backupDownloadProgress: Progress
+    private let stopFlag = StopFlag()
+    
+    var isStopped: Bool { stopFlag.isStopped }
+    
+    func stop() {
+        stopFlag.stop()
+    }
     
     func downloadDeviceBackup(deviceUuid: String, downloadAt: URL) async throws {
         let deviceBackupFolders = try await backupAPI.getBackupChilds(folderUuid: deviceUuid)
         backupDownloadProgress.totalUnitCount += Int64(deviceBackupFolders.folders.count)
         for deviceBackupFolder in deviceBackupFolders.folders {
+            guard !isStopped else { return }
             let backupFolderName = deviceBackupFolder.plainName ?? ""
             let backupFolderURL = self.getURLForItem(baseURL: downloadAt, itemName: backupFolderName)
             let creationDate = Time.dateFromISOString(deviceBackupFolder.createdAt) ?? Date()
@@ -46,6 +54,7 @@ struct BackupDownloadService {
         }
 
         for try await backupFolder in folderStream {
+            guard !isStopped else { return }
             backupDownloadProgress.totalUnitCount += 1
 
             let backupFolderName = backupFolder.plainName ?? ""
@@ -73,6 +82,7 @@ struct BackupDownloadService {
         }
 
         for try await backupFile in fileStream {
+            guard !isStopped else { return }
             backupDownloadProgress.totalUnitCount += 1
 
             let backupFileName = backupFile.plainName
@@ -114,6 +124,7 @@ struct BackupDownloadService {
     }
     
     func downloadFile(fileId: String, bucketId: String, downloadAt: URL) {
+        guard !isStopped else { return }
         let downloadFileOperation = BackupDownloadItemOperation(
             networkFacade: self.networkFacade,
             bucketId: bucketId,
@@ -123,6 +134,9 @@ struct BackupDownloadService {
             backupDownloadProgress: self.backupDownloadProgress
         )
         self.downloadOperationQueue.addOperation(downloadFileOperation)
+        if isStopped {
+            downloadFileOperation.cancel()
+        }
     }
     
 
@@ -143,5 +157,22 @@ struct BackupDownloadService {
     
     func decryptName(name: String, bucketId: String) throws -> String {
         return try decrypt.decrypt(base64String: name, password: DecryptUtils().getDecryptPassword(bucketId: bucketId))
+    }
+}
+
+private final class StopFlag {
+    private let lock = NSLock()
+    private var stopped = false
+    
+    var isStopped: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return stopped
+    }
+    
+    func stop() {
+        lock.lock()
+        stopped = true
+        lock.unlock()
     }
 }
