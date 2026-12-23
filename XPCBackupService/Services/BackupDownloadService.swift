@@ -24,8 +24,6 @@ struct BackupDownloadService {
     }
     
     func downloadDeviceBackup(deviceUuid: String, downloadAt: URL) async throws {
-        backupDownloadProgress.totalUnitCount += 1
-        defer { backupDownloadProgress.totalUnitCount -= 1 }
         try await downloadSubfolders(folderId: deviceUuid, downloadAtPath: downloadAt)
     }
     
@@ -46,7 +44,7 @@ struct BackupDownloadService {
         let fileStream = Paginator.paginate { offset, limit -> [GetFolderFilesResultV2] in
             guard !isStopped else { return [] }
             let response = try await backupAPI.getBackupFiles(folderUuid: folderId, offset: offset, limit: limit)
-            backupDownloadProgress.totalUnitCount += Int64(response.files.count)
+            backupDownloadProgress.addUnits(Int64(response.files.count))
             return response.files
         }
 
@@ -66,7 +64,7 @@ struct BackupDownloadService {
             } else {
                 logger.info("⚠️ File \(backupFileName) has no fileId, creating empty file locally")
                 FileManager.default.createFile(atPath: fileURL.path, contents: nil)
-                backupDownloadProgress.completedUnitCount += 1
+                backupDownloadProgress.completeUnit()
             }
         }
     }
@@ -75,7 +73,7 @@ struct BackupDownloadService {
         let folderStream = Paginator.paginate { offset, limit -> [GetFolderFoldersResult] in
             guard !isStopped else { return [] }
             let response = try await backupAPI.getBackupChilds(folderUuid: folderId, offset: offset, limit: limit)
-            backupDownloadProgress.totalUnitCount += Int64(response.folders.count)
+            backupDownloadProgress.addUnits(Int64(response.folders.count))
             return response.folders
         }
 
@@ -87,7 +85,7 @@ struct BackupDownloadService {
     
     private func downloadSubfolder(_ folder: GetFolderFoldersResult, parentURL: URL) async {
         let folderURL = getURLForItem(baseURL: parentURL, itemName: folder.plainName ?? "")
-        defer { backupDownloadProgress.completedUnitCount += 1 }
+        defer { backupDownloadProgress.completeUnit() }
         do {
             try createFolder(folderURL: folderURL, creationDate: Time.dateFromISOString(folder.createdAt) ?? Date())
         } catch {
@@ -114,8 +112,6 @@ struct BackupDownloadService {
     }
     
     func downloadFolderBackup(folderId: String, downloadAtPath: URL,folderName: String) async throws {
-        backupDownloadProgress.totalUnitCount += 1
-        defer { backupDownloadProgress.totalUnitCount -= 1 }
         if folderName.isEmpty {
             await self.downloadBackupFolderAtPath(
                 folderId: folderId,
