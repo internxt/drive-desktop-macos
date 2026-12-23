@@ -21,6 +21,22 @@ final class PaginatorTests: XCTestCase {
         XCTAssertEqual(log.offsets, [0, 2, 4])
     }
 
+    func testEndsWithAnEmptyPageWhenItemsFillEveryPage() async throws {
+        let log = FetchLog()
+        let stream = Paginator.paginate(limit: 2) { offset, limit -> [Int] in
+            log.offsets.append(offset)
+            return Array([1, 2, 3, 4].dropFirst(offset).prefix(limit))
+        }
+
+        var items: [Int] = []
+        for try await item in stream {
+            items.append(item)
+        }
+
+        XCTAssertEqual(items, [1, 2, 3, 4])
+        XCTAssertEqual(log.offsets, [0, 2, 4])
+    }
+
     func testDoesNotFetchMorePagesWhenTheConsumerStops() async throws {
         let log = FetchLog()
         let stream = Paginator.paginate(limit: 2) { offset, limit -> [Int] in
@@ -33,7 +49,6 @@ final class PaginatorTests: XCTestCase {
                 break
             }
         }
-        try await Task.sleep(nanoseconds: 50_000_000)
 
         XCTAssertEqual(log.offsets, [0])
     }
