@@ -60,6 +60,7 @@ class BackupDownloadItemOperation: AsyncOperation, @unchecked Sendable {
                     errorMessage: error.getErrorDescription(),
                     relativePath: relativePath
                 )
+                backupDownloadProgress.completedUnitCount += 1
             } else {
                 logger.error("🔄 Retrying file download, attempt #\(downloadAttempts) for file at \(downloadAt.path)")
                 try? await self.performAsyncTask()

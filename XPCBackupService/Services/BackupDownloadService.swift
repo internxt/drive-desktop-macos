@@ -29,7 +29,6 @@ struct BackupDownloadService {
         for deviceBackupFolder in deviceBackupFolders.folders {
             guard !isStopped else { return }
             await downloadSubfolder(deviceBackupFolder, parentURL: downloadAt)
-            backupDownloadProgress.completedUnitCount += 1
         }
     }
     
@@ -76,6 +75,9 @@ struct BackupDownloadService {
     private func downloadSubfolder(_ folder: GetFolderFoldersResult, parentURL: URL) async {
         let name = folder.plainName ?? ""
         let folderURL = getURLForItem(baseURL: parentURL, itemName: name)
+        defer {
+            backupDownloadProgress.completedUnitCount += 1
+        }
         do {
             try createFolder(folderURL: folderURL, creationDate: Time.dateFromISOString(folder.createdAt) ?? Date())
             logger.info("📁 Folder created at \(folderURL.path)")
