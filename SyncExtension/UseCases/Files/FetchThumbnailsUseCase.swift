@@ -242,24 +242,24 @@ struct FetchThumbnailsUseCase {
         logger: ThumbnailLogger,
         describeError: @Sendable (Error) -> String
     ) async throws -> Data? {
-        let maxAttempts = 2
-        for attempt in 1...maxAttempts {
-            try Task.checkCancellation()
-            do {
-                return try await dataSource.downloadThumbnailData(
-                    bucketId: reference.bucketId,
-                    bucketFile: reference.bucketFile
-                )
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                if attempt < maxAttempts && ThumbnailErrorPolicy.shouldRetryTransientDownload(error) {
-                    logger.warning("⚠️ Transient thumbnail error for \(fileUuid), retrying once: \(describeError(error))")
-                    continue
-                }
+        try Task.checkCancellation()
+        do {
+            return try await dataSource.downloadThumbnailData(
+                bucketId: reference.bucketId,
+                bucketFile: reference.bucketFile
+            )
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            guard ThumbnailErrorPolicy.shouldRetryTransientDownload(error) else {
                 throw error
             }
+            logger.warning("⚠️ Transient thumbnail error for \(fileUuid), retrying once: \(describeError(error))")
+            try Task.checkCancellation()
+            return try await dataSource.downloadThumbnailData(
+                bucketId: reference.bucketId,
+                bucketFile: reference.bucketFile
+            )
         }
-        return nil
     }
 }
