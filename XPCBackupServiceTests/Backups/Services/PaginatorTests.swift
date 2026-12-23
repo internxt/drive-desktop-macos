@@ -1,11 +1,14 @@
-import XCTest
+import Foundation
+import Testing
 
-final class PaginatorTests: XCTestCase {
+struct PaginatorTests {
+
     private final class FetchLog {
         var offsets: [Int] = []
     }
 
-    func testReturnsEveryItemAcrossPagesAndStopsOnAShortPage() async throws {
+    @Test("Returns every item across pages and stops on a short page")
+    func returnsEveryItemAcrossPages() async throws {
         let log = FetchLog()
         let stream = Paginator.paginate(limit: 2) { offset, limit -> [Int] in
             log.offsets.append(offset)
@@ -17,11 +20,12 @@ final class PaginatorTests: XCTestCase {
             items.append(item)
         }
 
-        XCTAssertEqual(items, [1, 2, 3, 4, 5])
-        XCTAssertEqual(log.offsets, [0, 2, 4])
+        #expect(items == [1, 2, 3, 4, 5])
+        #expect(log.offsets == [0, 2, 4])
     }
 
-    func testEndsWithAnEmptyPageWhenItemsFillEveryPage() async throws {
+    @Test("Ends with an empty page when items fill every page")
+    func endsWithAnEmptyPage() async throws {
         let log = FetchLog()
         let stream = Paginator.paginate(limit: 2) { offset, limit -> [Int] in
             log.offsets.append(offset)
@@ -33,11 +37,12 @@ final class PaginatorTests: XCTestCase {
             items.append(item)
         }
 
-        XCTAssertEqual(items, [1, 2, 3, 4])
-        XCTAssertEqual(log.offsets, [0, 2, 4])
+        #expect(items == [1, 2, 3, 4])
+        #expect(log.offsets == [0, 2, 4])
     }
 
-    func testDoesNotFetchMorePagesWhenTheConsumerStops() async throws {
+    @Test("Does not fetch more pages when the consumer stops")
+    func doesNotFetchAfterConsumerStops() async throws {
         let log = FetchLog()
         let stream = Paginator.paginate(limit: 2) { offset, limit -> [Int] in
             log.offsets.append(offset)
@@ -50,10 +55,11 @@ final class PaginatorTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(log.offsets, [0])
+        #expect(log.offsets == [0])
     }
 
-    func testThrowsTheFetchError() async {
+    @Test("Throws the fetch error after the items already fetched")
+    func throwsTheFetchError() async {
         struct FetchFailed: Error {}
         let stream = Paginator.paginate(limit: 2) { offset, _ -> [Int] in
             if offset > 0 {
@@ -63,14 +69,11 @@ final class PaginatorTests: XCTestCase {
         }
 
         var items: [Int] = []
-        do {
+        await #expect(throws: FetchFailed.self) {
             for try await item in stream {
                 items.append(item)
             }
-            XCTFail("Expected the fetch error")
-        } catch {
-            XCTAssertTrue(error is FetchFailed)
         }
-        XCTAssertEqual(items, [1, 2])
+        #expect(items == [1, 2])
     }
 }
