@@ -76,6 +76,7 @@ class BackupsService: ObservableObject {
     private var backupDownloadProgressTimer: AnyCancellable?
     private var downloadSession: UUID? = nil
     @Published private(set) var isStoppingDownload = false
+    private static let downloadPowerAssertion = "BackupsServiceDownload"
     @Published var currentBackupState: BackupState = .active
     private let LAST_BACKUP_TIME_KEY = "INTERNXT_LAST_BACKUP_TIME_KEY"
 
@@ -655,7 +656,7 @@ class BackupsService: ObservableObject {
                     return
                 }
                 
-                PowerAssertionManager.shared.acquire(operation: "BackupsServiceDownload")
+                PowerAssertionManager.shared.acquire(operation: Self.downloadPowerAssertion)
                 start(xpcBackupService, downloadAtPath, networkAuth, bucketId) { result, error in
                     self.logger.info(["Received backup download response", result, error])
                     DispatchQueue.main.async {
@@ -718,7 +719,7 @@ class BackupsService: ObservableObject {
             return
         }
         backupDownloadProgressTimer?.cancel()
-        PowerAssertionManager.shared.release(operation: "BackupsServiceDownload")
+        PowerAssertionManager.shared.release(operation: Self.downloadPowerAssertion)
         backupsItemsInprogress = []
         downloadSession = nil
         backupDownloadStatus = isStoppingDownload ? .Idle : status
