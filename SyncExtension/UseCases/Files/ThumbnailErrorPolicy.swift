@@ -7,11 +7,6 @@ import FileProvider
 import Foundation
 import InternxtSwiftCore
 
-enum ThumbnailFileProviderErrorKind: Equatable, Sendable {
-    case notAuthenticated
-    case serverUnreachable
-}
-
 enum ThumbnailErrorPolicy {
     static func isPermanentMissing(_ error: Error) -> Bool {
         if let apiError = error as? APIClientError {
@@ -44,10 +39,6 @@ enum ThumbnailErrorPolicy {
         if let urlError = error as? URLError {
             return urlError.code != .cancelled
         }
-        let nsError = error as NSError
-        if nsError.domain == NSURLErrorDomain {
-            return nsError.code != NSURLErrorCancelled
-        }
         if let apiError = error as? APIClientError {
             return apiError.statusCode == 401 || apiError.statusCode == 429
         }
@@ -62,10 +53,10 @@ enum ThumbnailErrorPolicy {
         return false
     }
 
-    static func classifyFileProviderError(
+    private static func classifyFileProviderErrorCode(
         _ error: Error,
-        isAuthError: (Error) -> Bool = { _ in false }
-    ) -> ThumbnailFileProviderErrorKind {
+        isAuthError: (Error) -> Bool
+    ) -> NSFileProviderError.Code {
         if let apiError = error as? APIClientError, apiError.statusCode == 401 {
             return .notAuthenticated
         }
@@ -86,9 +77,7 @@ enum ThumbnailErrorPolicy {
         if nsError.domain == NSFileProviderErrorDomain || nsError.domain == NSCocoaErrorDomain {
             return nsError
         }
-        let code: NSFileProviderError.Code = classifyFileProviderError(error, isAuthError: isAuthError) == .notAuthenticated
-            ? .notAuthenticated
-            : .serverUnreachable
+        let code = classifyFileProviderErrorCode(error, isAuthError: isAuthError)
         return NSError(domain: NSFileProviderErrorDomain, code: code.rawValue)
     }
 }

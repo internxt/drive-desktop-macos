@@ -69,6 +69,8 @@ final class ThumbnailCoreTests: XCTestCase {
 
         XCTAssertTrue(ThumbnailErrorPolicy.shouldPropagateColdLookupError(URLError(.notConnectedToInternet)))
         XCTAssertFalse(ThumbnailErrorPolicy.shouldPropagateColdLookupError(URLError(.cancelled)))
+        XCTAssertTrue(ThumbnailErrorPolicy.shouldPropagateColdLookupError(NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)))
+        XCTAssertFalse(ThumbnailErrorPolicy.shouldPropagateColdLookupError(NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)))
         XCTAssertTrue(ThumbnailErrorPolicy.shouldPropagateColdLookupError(APIClientError(statusCode: 401, message: "unauth")))
         XCTAssertFalse(ThumbnailErrorPolicy.shouldPropagateColdLookupError(APIClientError(statusCode: 403, message: "forbidden")))
         XCTAssertTrue(ThumbnailErrorPolicy.shouldPropagateColdLookupError(APIClientError(statusCode: 429, message: "rate limit")))
