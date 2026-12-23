@@ -34,7 +34,8 @@ struct BackupDownloadService {
     
     func downloadBackupFolderAtPath(folderId: String, downloadAtPath: URL) async throws {
       
-        let fileStream = Paginator.paginate { offset, limit in
+        let fileStream = Paginator.paginate { offset, limit -> [GetFolderFilesResultV2] in
+            guard !isStopped else { return [] }
             let response = try await backupAPI.getBackupFiles(folderUuid: folderId, offset: offset, limit: limit)
             return response.files
         }
@@ -60,7 +61,8 @@ struct BackupDownloadService {
             }
         }
 
-        let folderStream = Paginator.paginate { offset, limit in
+        let folderStream = Paginator.paginate { offset, limit -> [GetFolderFoldersResult] in
+            guard !isStopped else { return [] }
             let response = try await backupAPI.getBackupChilds(folderUuid: folderId, offset: offset, limit: limit)
             return response.folders
         }
