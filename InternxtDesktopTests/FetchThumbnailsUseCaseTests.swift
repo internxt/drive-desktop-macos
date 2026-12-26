@@ -105,7 +105,8 @@ final class FetchThumbnailsUseCaseTests: XCTestCase {
         let cachedBytes = Data([1, 2, 3])
         let liveBytes = Data([4, 5, 6])
         let cache = ThumbnailCache()
-        await cache.storeImageData(cachedBytes, for: cachedId, userUuid: "user-1")
+        let cachedSnapshot = await cache.fileSnapshot(for: cachedId, userUuid: "user-1")
+        await cache.storeImageData(cachedBytes, for: cachedId, userUuid: "user-1", ifSnapshot: cachedSnapshot)
         let ds = StubDataSource(
             entries: [(liveId, .available(ThumbnailReference(bucketId: "b", bucketFile: "t")))],
             onDownload: { _ in liveBytes }

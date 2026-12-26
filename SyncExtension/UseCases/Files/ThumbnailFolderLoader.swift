@@ -45,6 +45,7 @@ struct ThumbnailFolderLoader {
         if let cached = await cache.metadata(for: fileUuid, userUuid: userUuid) {
             return referenceResult(from: cached)
         }
+        let snapshot = await cache.fileSnapshot(for: fileUuid, userUuid: userUuid)
 
         let outcome = await inFlightCoordinator.resolveFolder(userUuid: userUuid) { [dataSource] in
             try await dataSource.resolveFolderUuid(forFileUuid: fileUuid)
@@ -53,15 +54,16 @@ struct ThumbnailFolderLoader {
 
         switch outcome {
         case .ran(let resolveResult):
-            return try await handleLeaderResolve(resolveResult, forFileUuid: fileUuid)
+            return try await handleLeaderResolve(resolveResult, forFileUuid: fileUuid, snapshot: snapshot)
         case .joined(let resolveResult):
-            return try await handleJoinerResolve(resolveResult, forFileUuid: fileUuid)
+            return try await handleJoinerResolve(resolveResult, forFileUuid: fileUuid, snapshot: snapshot)
         }
     }
 
     private func handleLeaderResolve(
         _ resolveResult: Result<String?, Error>,
-        forFileUuid fileUuid: String
+        forFileUuid fileUuid: String,
+        snapshot: ThumbnailFileSnapshot
     ) async throws -> ThumbnailReferenceResult {
         switch resolveResult {
         case .failure(let error):
@@ -73,7 +75,7 @@ struct ThumbnailFolderLoader {
             }
             return .failed(error)
         case .success(nil):
-            await cache.storeMetadata(fileUuid: fileUuid, metadata: .missing, userUuid: userUuid)
+            await cache.storeMetadata(fileUuid: fileUuid, metadata: .missing, userUuid: userUuid, ifSnapshot: snapshot)
             return .missing
         case .success(let folderUuid?):
             if let cached = await cache.metadata(for: fileUuid, userUuid: userUuid) {
@@ -81,52 +83,34 @@ struct ThumbnailFolderLoader {
             }
             let loadOutcome = await loadFolder(
                 folderUuid: folderUuid,
-                reloadIfMissingComplete: true,
                 skipIfCachedFileUuid: fileUuid
             )
-            return try await finalizeAfterFolderLoad(loadOutcome, forFileUuid: fileUuid)
+            return try await finalizeAfterFolderLoad(loadOutcome, forFileUuid: fileUuid, snapshot: snapshot)
         }
     }
 
     private func handleJoinerResolve(
         _ resolveResult: Result<String?, Error>,
-        forFileUuid fileUuid: String
+        forFileUuid fileUuid: String,
+        snapshot: ThumbnailFileSnapshot
     ) async throws -> ThumbnailReferenceResult {
         if let cached = await cache.metadata(for: fileUuid, userUuid: userUuid) {
             return referenceResult(from: cached)
         }
 
-        switch resolveResult {
-        case .failure(let error):
+        if case .failure(let error) = resolveResult {
             if error is CancellationError {
                 if Task.isCancelled { throw CancellationError() }
-                return try await resolveAndLoadDirectly(forFileUuid: fileUuid, alreadyLoadedFolder: nil)
-            }
-            if ThumbnailErrorPolicy.shouldPropagateColdLookupError(error) {
+            } else if ThumbnailErrorPolicy.shouldPropagateColdLookupError(error) {
                 return .failed(error)
             }
-            return try await resolveAndLoadDirectly(forFileUuid: fileUuid, alreadyLoadedFolder: nil)
-        case .success(nil):
-            return try await resolveAndLoadDirectly(forFileUuid: fileUuid, alreadyLoadedFolder: nil)
-        case .success(let folderUuid?):
-            let loadOutcome = await loadFolder(
-                folderUuid: folderUuid,
-                reloadIfMissingComplete: false,
-                skipIfCachedFileUuid: fileUuid
-            )
-            if let cached = await cache.metadata(for: fileUuid, userUuid: userUuid) {
-                return referenceResult(from: cached)
-            }
-            return try await resolveAndLoadDirectly(
-                forFileUuid: fileUuid,
-                alreadyLoadedFolder: (uuid: folderUuid, outcome: loadOutcome)
-            )
         }
+        return try await resolveAndLoadDirectly(forFileUuid: fileUuid, snapshot: snapshot)
     }
 
     private func resolveAndLoadDirectly(
         forFileUuid fileUuid: String,
-        alreadyLoadedFolder: (uuid: String, outcome: FolderLoadOutcome)?
+        snapshot: ThumbnailFileSnapshot
     ) async throws -> ThumbnailReferenceResult {
         if let cached = await cache.metadata(for: fileUuid, userUuid: userUuid) {
             return referenceResult(from: cached)
@@ -144,23 +128,20 @@ struct ThumbnailFolderLoader {
         }
 
         guard let folderUuid else {
-            await cache.storeMetadata(fileUuid: fileUuid, metadata: .missing, userUuid: userUuid)
+            await cache.storeMetadata(fileUuid: fileUuid, metadata: .missing, userUuid: userUuid, ifSnapshot: snapshot)
             return .missing
-        }
-        if let previous = alreadyLoadedFolder, previous.uuid == folderUuid {
-            return try await finalizeAfterFolderLoad(previous.outcome, forFileUuid: fileUuid)
         }
         let loadOutcome = await loadFolder(
             folderUuid: folderUuid,
-            reloadIfMissingComplete: true,
             skipIfCachedFileUuid: fileUuid
         )
-        return try await finalizeAfterFolderLoad(loadOutcome, forFileUuid: fileUuid)
+        return try await finalizeAfterFolderLoad(loadOutcome, forFileUuid: fileUuid, snapshot: snapshot)
     }
 
     private func finalizeAfterFolderLoad(
         _ loadOutcome: FolderLoadOutcome,
-        forFileUuid fileUuid: String
+        forFileUuid fileUuid: String,
+        snapshot: ThumbnailFileSnapshot
     ) async throws -> ThumbnailReferenceResult {
         switch loadOutcome {
         case .failed(let error):
@@ -174,7 +155,7 @@ struct ThumbnailFolderLoader {
                 return referenceResult(from: cached)
             }
             if wasComplete {
-                await cache.storeMetadata(fileUuid: fileUuid, metadata: .missing, userUuid: userUuid)
+                await cache.storeMetadata(fileUuid: fileUuid, metadata: .missing, userUuid: userUuid, ifSnapshot: snapshot)
             }
             return .missing
         }
@@ -191,26 +172,22 @@ struct ThumbnailFolderLoader {
 
     private func loadFolder(
         folderUuid: String,
-        reloadIfMissingComplete: Bool,
         skipIfCachedFileUuid: String? = nil
     ) async -> FolderLoadOutcome {
         await inFlightCoordinator.loadFolder(folderUuid: folderUuid, userUuid: userUuid) { [cache, dataSource, userUuid, maxPagesPerFolder, pageSize, logger, describeError] in
+            let rawStatus = await cache.folderLoadStatus(for: folderUuid, userUuid: userUuid)
             if let skipIfCachedFileUuid,
                await cache.metadata(for: skipIfCachedFileUuid, userUuid: userUuid) != nil {
-                return .skippedCached(wasComplete: true)
+                if case .cached(let wasComplete) = rawStatus {
+                    return .skippedCached(wasComplete: wasComplete)
+                }
+                return .skippedCached(wasComplete: false)
             }
-            switch await cache.folderLoadStatus(
-                for: folderUuid,
-                userUuid: userUuid,
-                reloadIfMissingComplete: reloadIfMissingComplete
-            ) {
-            case .cached(let wasComplete):
-                return .skippedCached(wasComplete: wasComplete)
-            case .needsLoad:
-                break
+            if case .cached(let wasComplete) = rawStatus, !wasComplete {
+                return .skippedCached(wasComplete: false)
             }
 
-            let generation = await cache.beginUserSession(userUuid)
+            let session = await cache.beginUserSession(userUuid)
             var cursor: String?
             var seenCursors = Set<String>()
             var pagesLoaded = 0
@@ -224,7 +201,7 @@ struct ThumbnailFolderLoader {
                         cursor: cursor,
                         limit: pageSize
                     )
-                    await cache.storeMetadataBatch(page.entries, userUuid: userUuid, ifGeneration: generation)
+                    await cache.storeMetadataBatch(page.entries, userUuid: userUuid, ifSnapshot: session)
                     pagesLoaded += 1
                     totalCount += page.entries.count
                     for entry in page.entries {
@@ -240,7 +217,7 @@ struct ThumbnailFolderLoader {
                             folderUuid: folderUuid,
                             wasComplete: true,
                             userUuid: userUuid,
-                            ifGeneration: generation
+                            ifGeneration: session.generation
                         )
                         logger.info("🖼️ Cached \(withThumbCount)/\(totalCount) thumbnails for folder \(folderUuid) (\(pagesLoaded) pages)")
                         return .loaded(wasComplete: true)
@@ -258,7 +235,7 @@ struct ThumbnailFolderLoader {
                 folderUuid: folderUuid,
                 wasComplete: false,
                 userUuid: userUuid,
-                ifGeneration: generation
+                ifGeneration: session.generation
             )
             logger.warning("⚠️ Reached thumbnail page cap (\(maxPagesPerFolder)) for folder \(folderUuid) (\(withThumbCount)/\(totalCount) thumbnails cached)")
             return .loaded(wasComplete: false)
