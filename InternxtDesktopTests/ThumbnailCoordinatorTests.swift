@@ -154,7 +154,8 @@ final class ThumbnailCoordinatorTests: XCTestCase {
         let coordinator = ThumbnailInFlightCoordinator()
         let startedGate = AsyncGate()
         let finishGate = AsyncGate()
-        await cache.storeImageData(Data([0x01]), for: "cached-file", userUuid: "user-1")
+        let cachedSnapshot = await cache.fileSnapshot(for: "cached-file", userUuid: "user-1")
+        await cache.storeImageData(Data([0x01]), for: "cached-file", userUuid: "user-1", ifSnapshot: cachedSnapshot)
 
         let downloadTask = Task {
             await coordinator.download(fileUuid: "in-flight", userUuid: "user-1") {
