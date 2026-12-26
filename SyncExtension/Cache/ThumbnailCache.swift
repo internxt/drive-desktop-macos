@@ -15,6 +15,11 @@ struct ThumbnailFileSnapshot: Equatable, Sendable {
     let version: UInt64
 }
 
+struct ThumbnailSessionSnapshot: Equatable, Sendable {
+    let generation: UInt64
+    let invalidationSequence: UInt64
+}
+
 actor ThumbnailCache {
     static let shared = ThumbnailCache()
 
@@ -46,6 +51,7 @@ actor ThumbnailCache {
 
     private var activeUserUuid: String?
     private var sessionGeneration: UInt64 = 0
+    private var invalidationSequence: UInt64 = 0
     private var metadataByFileUuid: [String: MetadataEntry] = [:]
     private var loadedFolders: [String: LoadedFolderEntry] = [:]
     private var imageBytesByFileUuid: [String: ImageEntry] = [:]
@@ -77,6 +83,7 @@ actor ThumbnailCache {
 
     func clear() {
         sessionGeneration &+= 1
+        invalidationSequence = 0
         metadataByFileUuid.removeAll()
         loadedFolders.removeAll()
         imageBytesByFileUuid.removeAll()
@@ -86,9 +93,9 @@ actor ThumbnailCache {
         activeUserUuid = nil
     }
 
-    func beginUserSession(_ userUuid: String) -> UInt64 {
+    func beginUserSession(_ userUuid: String) -> ThumbnailSessionSnapshot {
         ensureUser(userUuid)
-        return sessionGeneration
+        return ThumbnailSessionSnapshot(generation: sessionGeneration, invalidationSequence: invalidationSequence)
     }
 
     func fileSnapshot(for fileUuid: String, userUuid: String) -> ThumbnailFileSnapshot {
@@ -110,14 +117,6 @@ actor ThumbnailCache {
         return entry.value
     }
 
-    func storeMetadata(
-        fileUuid: String,
-        metadata: CachedThumbnailMetadata,
-        userUuid: String
-    ) {
-        storeMetadataBatch([(fileUuid: fileUuid, metadata: metadata)], userUuid: userUuid)
-    }
-
     /// Returns `false` only if the session generation or file version changed since `snapshot`.
     @discardableResult
     func storeMetadata(
@@ -133,18 +132,18 @@ actor ThumbnailCache {
         return true
     }
 
+   
+    @discardableResult
     func storeMetadataBatch(
         _ entries: [(fileUuid: String, metadata: CachedThumbnailMetadata)],
         userUuid: String,
-        ifGeneration generation: UInt64? = nil
-    ) {
-        if let generation {
-            guard activeUserUuid == userUuid, sessionGeneration == generation else { return }
-        } else {
-            ensureUser(userUuid)
-        }
-        guard !entries.isEmpty else { return }
-        writeMetadataEntries(entries, now: nowProvider())
+        ifSnapshot snapshot: ThumbnailSessionSnapshot
+    ) -> Bool {
+        guard activeUserUuid == userUuid, sessionGeneration == snapshot.generation else { return false }
+        let validEntries = entries.filter { (fileVersions[$0.fileUuid] ?? 0) <= snapshot.invalidationSequence }
+        guard !validEntries.isEmpty else { return true }
+        writeMetadataEntries(validEntries, now: nowProvider())
+        return true
     }
 
     func folderLoadStatus(
@@ -165,28 +164,27 @@ actor ThumbnailCache {
         return .cached(wasComplete: entry.wasComplete)
     }
 
+    @discardableResult
     func markFolderLoaded(
         folderUuid: String,
         wasComplete: Bool,
         userUuid: String,
-        ifGeneration generation: UInt64? = nil
-    ) {
-        if let generation {
-            guard activeUserUuid == userUuid, sessionGeneration == generation else { return }
-        } else {
-            ensureUser(userUuid)
-        }
+        ifGeneration generation: UInt64
+    ) -> Bool {
+        guard activeUserUuid == userUuid, sessionGeneration == generation else { return false }
         let now = nowProvider()
         loadedFolders[folderUuid] = LoadedFolderEntry(
             expiresAt: now.addingTimeInterval(folderLoadTTL),
             wasComplete: wasComplete
         )
         evictLoadedFoldersIfNeeded(now: now)
+        return true
     }
 
     func invalidate(fileUuid: String, userUuid: String) {
         ensureUser(userUuid)
-        fileVersions[fileUuid, default: 0] &+= 1
+        invalidationSequence &+= 1
+        fileVersions[fileUuid] = invalidationSequence
         metadataByFileUuid.removeValue(forKey: fileUuid)
         if let removed = imageBytesByFileUuid.removeValue(forKey: fileUuid) {
             currentImageBytes = max(0, currentImageBytes - removed.data.count)
@@ -208,11 +206,6 @@ actor ThumbnailCache {
         entry.lastAccess = accessCounter
         imageBytesByFileUuid[fileUuid] = entry
         return entry.data
-    }
-
-    func storeImageData(_ data: Data, for fileUuid: String, userUuid: String) {
-        ensureUser(userUuid)
-        writeImageData(data, for: fileUuid, now: nowProvider())
     }
 
     /// Returns `false` only if the session generation or file version changed since `snapshot`.
