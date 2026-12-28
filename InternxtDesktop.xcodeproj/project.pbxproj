@@ -450,6 +450,7 @@
 		E1FB2D2F2A76BF0300473AE1 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E1FB2D2E2A76BF0300473AE1 /* Preview Assets.xcassets */; };
 		E1FB2D822A76C48600473AE1 /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E1FB2D6C2A76C3EC00473AE1 /* UniformTypeIdentifiers.framework */; };
 		E1FB2D852A76C48600473AE1 /* FileProviderExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FB2D842A76C48600473AE1 /* FileProviderExtension.swift */; };
+		AA510C082F00000100A88B9F /* FileProviderExtension+Thumbnailing.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA510C072F00000100A88B9F /* FileProviderExtension+Thumbnailing.swift */; };
 		E1FB2D872A76C48600473AE1 /* FileProviderItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FB2D862A76C48600473AE1 /* FileProviderItem.swift */; };
 		E1FB2D892A76C48600473AE1 /* FileProviderEnumerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FB2D882A76C48600473AE1 /* FileProviderEnumerator.swift */; };
 		E1FB2D8E2A76C48600473AE1 /* SyncExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E1FB2D812A76C48600473AE1 /* SyncExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -920,6 +921,7 @@
 		E1FB2D6C2A76C3EC00473AE1 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
 		E1FB2D812A76C48600473AE1 /* SyncExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SyncExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1FB2D842A76C48600473AE1 /* FileProviderExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderExtension.swift; sourceTree = "<group>"; };
+		AA510C072F00000100A88B9F /* FileProviderExtension+Thumbnailing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FileProviderExtension+Thumbnailing.swift"; sourceTree = "<group>"; };
 		E1FB2D862A76C48600473AE1 /* FileProviderItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderItem.swift; sourceTree = "<group>"; };
 		E1FB2D882A76C48600473AE1 /* FileProviderEnumerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderEnumerator.swift; sourceTree = "<group>"; };
 		E1FB2D8A2A76C48600473AE1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -1816,6 +1818,7 @@
 				E140C32E2AC3776500A88B9F /* Extensions */,
 				E109717A2A81133C00ABED41 /* UseCases */,
 				E1FB2D842A76C48600473AE1 /* FileProviderExtension.swift */,
+				AA510C072F00000100A88B9F /* FileProviderExtension+Thumbnailing.swift */,
 				E1FB2D862A76C48600473AE1 /* FileProviderItem.swift */,
 				E1FB2D882A76C48600473AE1 /* FileProviderEnumerator.swift */,
 				E1FB2D8A2A76C48600473AE1 /* Info.plist */,
@@ -2600,6 +2603,7 @@
 				E16310582A8E66F70072989E /* URLDictionary.swift in Sources */,
 				AAB2B3EA309AB46100A8524A /* AppVersion.swift in Sources */,
 				E1FB2D852A76C48600473AE1 /* FileProviderExtension.swift in Sources */,
+				AA510C082F00000100A88B9F /* FileProviderExtension+Thumbnailing.swift in Sources */,
 				E17C84C72AB2FEF500A58414 /* ActivityManager.swift in Sources */,
 				E1581DDA2A9654930051DD46 /* GetFileOrFolderMetaUseCase.swift in Sources */,
 				E109717C2A81135F00ABED41 /* EnumerateFolderItemsUseCase.swift in Sources */,
