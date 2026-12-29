@@ -71,7 +71,8 @@ class AuthManager: ObservableObject {
     public private(set) var lastSignOutReason: SignOutReason? = nil
     public private(set) var lastSignedOutDomainIdentifiers: [String] = []
 
-    public static let defaultRefreshDeadlineSeconds = 14400
+    // Temporary QA value (2 min) for fast token renewal testing; production is 14400 (4h)
+    public static let defaultRefreshDeadlineSeconds = 120
     public let config: ConfigLoader
     public let cryptoUtils = CryptoUtils()
     private let REFRESH_TOKEN_DEADLINE_SECONDS = AuthManager.defaultRefreshDeadlineSeconds
@@ -307,7 +308,7 @@ class AuthManager: ObservableObject {
     }
     
     
-    public static func checkNeedsRefresh(authToken: String, deadlineSeconds: Int = 14400) throws -> NeedsTokenRefreshResult {
+    public static func checkNeedsRefresh(authToken: String, deadlineSeconds: Int = AuthManager.defaultRefreshDeadlineSeconds) throws -> NeedsTokenRefreshResult {
         let decodedAuthToken = try JWTDecoder.decode(jwtToken: authToken)
         
         let authTokenExpirationTimestamp: Int
