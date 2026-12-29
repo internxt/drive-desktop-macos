@@ -301,12 +301,42 @@ struct UploadFileUseCase {
                 fileUuid: fileUuid)
             )
             
+            await cacheUploadedThumbnail(
+                fileUuid: fileUuid,
+                bucketId: uploadFileResult.bucket,
+                bucketFile: uploadFileResult.id,
+                thumbnailURL: thumbnailGenerationResult.url
+            )
+            
             return createdThumbnail
                                  
         } catch {
             return nil
         }
         
+    }
+    
+    private func cacheUploadedThumbnail(fileUuid: String, bucketId: String, bucketFile: String, thumbnailURL: URL) async {
+        let cache = ThumbnailCache.shared
+        let snapshot = await cache.fileSnapshot(for: fileUuid, userUuid: user.uuid)
+        let storedMetadata = await cache.storeMetadata(
+            fileUuid: fileUuid,
+            metadata: .available(ThumbnailReference(bucketId: bucketId, bucketFile: bucketFile)),
+            userUuid: user.uuid,
+            ifSnapshot: snapshot
+        )
+        guard storedMetadata else { return }
+        do {
+            if let fileSize = try thumbnailURL.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+               fileSize > DriveThumbnailLimits.maxThumbnailBytes {
+                logger.warning("⚠️ Skipping oversized uploaded thumbnail preload (\(fileSize) bytes > \(DriveThumbnailLimits.maxThumbnailBytes) bytes limit)")
+                return
+            }
+            let thumbnailBytes = try Data(contentsOf: thumbnailURL)
+            await cache.storeImageData(thumbnailBytes, for: fileUuid, userUuid: user.uuid, ifSnapshot: snapshot)
+        } catch {
+            logger.warning("⚠️ Could not preload generated thumbnail into cache: \(error.getErrorDescription())")
+        }
     }
 }
 

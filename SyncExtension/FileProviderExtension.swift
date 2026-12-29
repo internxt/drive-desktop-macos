@@ -157,12 +157,16 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
         }
     }
     
-    func makeTemporaryURL(_ purpose: String, _ ext: String? = nil) -> URL {
+    static func makeTemporaryURL(in directory: URL, purpose: String, ext: String? = nil) -> URL {
         if let ext = ext {
-            return tmpURL.appendingPathComponent("\(purpose)-\(UUID().uuidString).\(ext)")
+            return directory.appendingPathComponent("\(purpose)-\(UUID().uuidString).\(ext)")
         } else {
-            return tmpURL.appendingPathComponent("\(purpose)-\(UUID().uuidString)")
+            return directory.appendingPathComponent("\(purpose)-\(UUID().uuidString)")
         }
+    }
+
+    func makeTemporaryURL(_ purpose: String, _ ext: String? = nil) -> URL {
+        Self.makeTemporaryURL(in: tmpURL, purpose: purpose, ext: ext)
     }
     
 
@@ -199,6 +203,10 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             if let url = URL(string: "internxt://session-expired") {
                 NSWorkspace.shared.open(url)
             }
+        }
+        
+        Task {
+            await ThumbnailInFlightCoordinator.shared.resetSession()
         }
         
         do {
