@@ -9,6 +9,7 @@
 import Foundation
 import FileProvider
 import InternxtSwiftCore
+import RealmSwift
 
 enum UpdateFileContentUseCaseError: Error {
     case InvalidParentId
@@ -29,18 +30,22 @@ struct UpdateFileContentUseCase {
     private let driveNewAPI = APIFactory.DriveNew
     private let config = ConfigLoader().get()
     private let user: DriveUser
+    private let activityManager: ActivityManager
+    private let relativePath: String?
     private let trackId = UUID().uuidString
     private let progress: Progress
     private let fileUuid: String
     init(
         networkFacade: NetworkFacade,
         user: DriveUser,
+        activityManager: ActivityManager,
         item: NSFileProviderItem,
         fileUuid: String,
         url: URL,
         encryptedFileDestination: URL,
         completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void,
-        progress: Progress
+        progress: Progress,
+        relativePath: String? = nil
     ) {
         self.item = item
         self.fileContent = url
@@ -48,8 +53,10 @@ struct UpdateFileContentUseCase {
         self.completionHandler = completionHandler
         self.networkFacade = networkFacade
         self.user = user
+        self.activityManager = activityManager
         self.progress = progress
         self.fileUuid = fileUuid
+        self.relativePath = relativePath
     }
     
     private func getParentId() -> String {
@@ -57,6 +64,16 @@ struct UpdateFileContentUseCase {
     }
     public func run() -> Progress {
         self.logger.info("Updating file")
+        let inProgressId = ObjectId.generate()
+        activityManager.saveActivityEntry(
+            entry: ActivityEntry(
+                _id: inProgressId,
+                filename: item.filename,
+                kind: .upload,
+                status: .inProgress,
+                relativePath: self.relativePath
+            )
+        )
         Task {
             do {
                 var isPackage = FileProviderItem.isPackage(filename: item.filename)
@@ -93,6 +110,13 @@ struct UpdateFileContentUseCase {
                         size: 0
                     )
 
+                    activityManager.updateActivityEntryStatus(
+                        id: inProgressId,
+                        filename: item.filename,
+                        kind: .upload,
+                        status: .finished,
+                        relativePath: self.relativePath
+                    )
                     completionHandler(fileProviderItem, [], false, nil)
                     self.logger.info("✅ Updated package content correctly with identifier \(self.fileUuid)")
                     return
@@ -158,6 +182,13 @@ struct UpdateFileContentUseCase {
                     size: uploadSize
                 )
                                 
+                activityManager.updateActivityEntryStatus(
+                    id: inProgressId,
+                    filename: item.filename,
+                    kind: .upload,
+                    status: .finished,
+                    relativePath: self.relativePath
+                )
                 completionHandler(fileProviderItem, [], false, nil )
                 
                 self.logger.info("✅ Updated file content correctly with identifier \(fileUuid)")
@@ -165,6 +196,14 @@ struct UpdateFileContentUseCase {
                 
                 
             } catch {
+                activityManager.updateActivityEntryStatus(
+                    id: inProgressId,
+                    filename: item.filename,
+                    kind: .upload,
+                    status: .failed,
+                    errorMessage: error.getErrorDescription(),
+                    relativePath: self.relativePath
+                )
                 error.reportToSentry()
                 self.logger.error("❌ Failed to update file content: \(error.getErrorDescription())")
                 completionHandler(nil, [], false, error.toFileProviderError())

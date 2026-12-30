@@ -102,12 +102,14 @@ struct UploadFileOrUpdateContentUseCase {
             return UpdateFileContentUseCase(
                 networkFacade: self.networkFacade,
                 user: self.user,
+                activityManager: self.activityManager,
                 item: self.item,
                 fileUuid: fileByName.uuid,
                 url: self.fileContent,
                 encryptedFileDestination: self.encryptedFileDestination,
                 completionHandler: self.completionHandler,
-                progress: progress
+                progress: progress,
+                relativePath: self.relativePath
             ).run()
             
         }

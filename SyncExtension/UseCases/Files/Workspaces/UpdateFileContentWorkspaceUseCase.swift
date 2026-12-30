@@ -8,6 +8,7 @@
 import Foundation
 import FileProvider
 import InternxtSwiftCore
+import RealmSwift
 
 struct UpdateFileContentWorkspaceUseCase {
     let logger = syncExtensionWorkspaceLogger
@@ -20,19 +21,23 @@ struct UpdateFileContentWorkspaceUseCase {
     private let completionHandler: (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void
     private let driveNewAPI = APIFactory.DriveWorkspace
     private let user: DriveUser
+    private let activityManager: ActivityManager
+    private let relativePath: String?
     private let progress: Progress
     private let fileUuid: String
     private let workspaceCredentials: WorkspaceCredentialsResponse
     init(
         networkFacade: NetworkFacade,
         user: DriveUser,
+        activityManager: ActivityManager,
         item: NSFileProviderItem,
         fileUuid: String,
         url: URL,
         encryptedFileDestination: URL,
         completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void,
         progress: Progress,
-        workspaceCredentials: WorkspaceCredentialsResponse
+        workspaceCredentials: WorkspaceCredentialsResponse,
+        relativePath: String? = nil
     ) {
         self.item = item
         self.fileContent = url
@@ -40,13 +45,25 @@ struct UpdateFileContentWorkspaceUseCase {
         self.completionHandler = completionHandler
         self.networkFacade = networkFacade
         self.user = user
+        self.activityManager = activityManager
         self.progress = progress
         self.fileUuid = fileUuid
         self.workspaceCredentials = workspaceCredentials
+        self.relativePath = relativePath
     }
 
     public func run() -> Progress {
         self.logger.info("Updating file")
+        let inProgressId = ObjectId.generate()
+        activityManager.saveActivityEntry(
+            entry: ActivityEntry(
+                _id: inProgressId,
+                filename: item.filename,
+                kind: .upload,
+                status: .inProgress,
+                relativePath: self.relativePath
+            )
+        )
         Task {
             do {
                
@@ -110,6 +127,13 @@ struct UpdateFileContentWorkspaceUseCase {
                     size: uploadSize
                 )
                                 
+                activityManager.updateActivityEntryStatus(
+                    id: inProgressId,
+                    filename: item.filename,
+                    kind: .upload,
+                    status: .finished,
+                    relativePath: self.relativePath
+                )
                 completionHandler(fileProviderItem, [], false, nil )
                 
                 self.logger.info("✅ Updated file content correctly with identifier \(fileUuid)")
@@ -117,6 +141,14 @@ struct UpdateFileContentWorkspaceUseCase {
                 
                 
             } catch {
+                activityManager.updateActivityEntryStatus(
+                    id: inProgressId,
+                    filename: item.filename,
+                    kind: .upload,
+                    status: .failed,
+                    errorMessage: error.getErrorDescription(),
+                    relativePath: self.relativePath
+                )
                 error.reportToSentry()
                 self.logger.error("❌ Failed to update file content: \(error.getErrorDescription())")
                 completionHandler(nil, [], false, error.toFileProviderError())

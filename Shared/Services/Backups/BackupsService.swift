@@ -553,10 +553,9 @@ class BackupsService: ObservableObject {
         xpcBackupService.uploadDeviceBackup(backupAt: urlsStrings,networkAuth: networkAuth,deviceId: currentDevice.id, deviceUuid: currentDevice.uuid, bucketId: bucketId, with: { response, error in
             PowerAssertionManager.shared.release(operation: "BackupsServiceUpload")
             if let error = error {
-                if error == "storageFull"{
+                self.propagateError(errorMessage: error)
+                if error == "storageFull" {
                     self.showAlert()
-                }else {
-                    self.propagateError(errorMessage: error)
                 }
             } else {
                 self.propagateUploadSuccess()
