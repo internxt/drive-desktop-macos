@@ -316,12 +316,11 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 await workspaceLeft()
             default:
                 self.logger.info("Update Info Event Received")
+                await FeaturesService.shared.fetchFeaturesStatus()
                 await withTaskGroup(of: Void.self) { group in
-                    group.addTask { await FeaturesService.shared.fetchFeaturesStatus() }
                     group.addTask { await self.usageManager.updateUsage() }
                     group.addTask { await self.antivirusManager.fetchAntivirusStatus() }
-                    group.addTask { await self.backupsService.fetchBackupStatus()}
-                    
+                    group.addTask { await self.backupsService.fetchBackupStatus() }
                 }
             }
             completion()
@@ -530,21 +529,26 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
              
                 group.addTask {
                     await FeaturesService.shared.fetchFeaturesStatus()
-                    if FeaturesService.shared.cleanerEnabled {
-                        await self.cleanerService.ensureHelperInstalled()
-                    } else {
-                        self.logger.info("⚠️ Cleaner helper registration skipped (feature disabled)")
+
+                    await withTaskGroup(of: Void.self) { featureGroup in
+                        featureGroup.addTask {
+                            if FeaturesService.shared.cleanerEnabled {
+                                await self.cleanerService.ensureHelperInstalled()
+                            } else {
+                                self.logger.info("⚠️ Cleaner helper registration skipped (feature disabled)")
+                            }
+                        }
+
+                        featureGroup.addTask {
+                            await self.backupsService.fetchBackupStatus()
+                            await self.initializeBackups()
+                        }
+
+                        featureGroup.addTask {
+                            await self.antivirusManager.fetchAntivirusStatus()
+                            self.antivirusManager.downloadDatabases()
+                        }
                     }
-                }
-                
-                group.addTask {
-                    await self.initializeBackups()
-                    await self.backupsService.fetchBackupStatus()
-                }
-                
-                group.addTask {
-                    await self.antivirusManager.fetchAntivirusStatus()
-                    self.antivirusManager.downloadDatabases()
                 }
             }
         }

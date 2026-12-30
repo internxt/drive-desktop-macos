@@ -72,8 +72,44 @@ class BackupsService: ObservableObject {
     private var backupFoldersToBackup: [FolderToBackupRealmObject] = []
     private var backupUploadProgressTimer: AnyCancellable?
     private var backupDownloadProgressTimer: AnyCancellable?
-    @Published var currentBackupState: BackupState = .active
+    @Published var currentBackupState: BackupState = .locked
     private let LAST_BACKUP_TIME_KEY = "INTERNXT_LAST_BACKUP_TIME_KEY"
+    private let defaults: UserDefaults
+    private var entitlementCancellable: AnyCancellable?
+
+    init(
+        backupEntitlement: AnyPublisher<Bool, Never> = FeaturesService.shared.$backupEnabled.eraseToAnyPublisher(),
+        defaults: UserDefaults = .standard
+    ) {
+        self.defaults = defaults
+        observeBackupEntitlement(backupEntitlement)
+    }
+
+    deinit {
+        entitlementCancellable?.cancel()
+    }
+
+    private func observeBackupEntitlement(_ backupEntitlement: AnyPublisher<Bool, Never>) {
+        entitlementCancellable = backupEntitlement
+            .removeDuplicates()
+            .sink { [weak self] isEnabled in
+                if Thread.isMainThread {
+                    self?.applyBackupEntitlement(isEnabled)
+                } else {
+                    DispatchQueue.main.async { [weak self] in
+                        self?.applyBackupEntitlement(isEnabled)
+                    }
+                }
+            }
+    }
+
+    private func applyBackupEntitlement(_ isEnabled: Bool) {
+        self.currentBackupState = isEnabled ? .active : .locked
+
+        if !isEnabled {
+            removeScheduledBackup()
+        }
+    }
 
     private func getRealm() -> Realm {
         do {
@@ -431,7 +467,10 @@ class BackupsService: ObservableObject {
                     throw BackupError.cannotGetCurrentDevice
                 }
                 try await self.updateDeviceDate(device: currentDevice)
-                UserDefaults.standard.set(Date(), forKey: LAST_BACKUP_TIME_KEY)
+                let isBackupActive = await MainActor.run { self.currentBackupState == .active }
+                if isBackupActive {
+                    defaults.set(Date(), forKey: LAST_BACKUP_TIME_KEY)
+                }
                 await UsageManager.shared.updateUsage()
             } catch {
                 if let apiError = error as? APIClientError {
@@ -482,11 +521,14 @@ class BackupsService: ObservableObject {
 
     private func propagateUploadSuccess() {
         logger.info("Device backed up successfully, tracking backup success event")
-        UserDefaults.standard.set(Date(), forKey: LAST_BACKUP_TIME_KEY)
         
         DispatchQueue.main.async { [weak self] in
-            self?.backupUploadProgress = 1
-            self?.currentDeviceHasBackup = true
+            guard let self else { return }
+            if self.currentBackupState == .active {
+                self.defaults.set(Date(), forKey: self.LAST_BACKUP_TIME_KEY)
+            }
+            self.backupUploadProgress = 1
+            self.currentDeviceHasBackup = true
         }
         Task {
             do {
@@ -514,6 +556,11 @@ class BackupsService: ObservableObject {
     }
 
     func startBackup(onProgress: @escaping (Double) -> Void) async throws {
+        guard await MainActor.run(body: { self.currentBackupState }) == .active else {
+            logger.warning("Skipping backup start because backup feature is locked")
+            return
+        }
+
         logger.info("Backup started")
         logger.info("Going to backup folders \(self.foldersToBackup)")
         
@@ -548,6 +595,13 @@ class BackupsService: ObservableObject {
 
         let urlsStrings = foldersToBackup.map { folderToBackup in folderToBackup.url.absoluteString.replacingOccurrences(of: "file://", with: "").removingPercentEncoding ?? "" }
 
+        guard await MainActor.run(body: { self.currentBackupState }) == .active else {
+            logger.warning("Aborting backup start because backup feature became locked")
+            await MainActor.run {
+                self.backupUploadStatus = .Idle
+            }
+            return
+        }
 
         PowerAssertionManager.shared.acquire(operation: "BackupsServiceUpload")
         xpcBackupService.uploadDeviceBackup(backupAt: urlsStrings,networkAuth: networkAuth,deviceId: currentDevice.id, deviceUuid: currentDevice.uuid, bucketId: bucketId, with: { response, error in
@@ -889,16 +943,12 @@ class BackupsService: ObservableObject {
 
     @MainActor
     func fetchBackupStatus() async {
-        self.currentBackupState = FeaturesService.shared.backupState
-        
-        if !FeaturesService.shared.backupEnabled {
-            removeScheduledBackup()
-        }
+        applyBackupEntitlement(FeaturesService.shared.backupEnabled)
     }
     
     private func removeScheduledBackup() {
-        UserDefaults.standard.removeObject(forKey: LAST_BACKUP_TIME_KEY)
-        UserDefaults.standard.removeObject(forKey: "INTERNXT_NEXT_SCHEDULED_BACKUP_KEY")
+        defaults.removeObject(forKey: LAST_BACKUP_TIME_KEY)
+        defaults.removeObject(forKey: "INTERNXT_NEXT_SCHEDULED_BACKUP_KEY")
     }
 }
 
