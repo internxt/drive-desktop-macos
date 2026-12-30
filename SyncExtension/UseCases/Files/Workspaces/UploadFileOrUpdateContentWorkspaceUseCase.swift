@@ -109,12 +109,15 @@ struct UploadFileOrUpdateContentWorkspaceUseCase {
             return UpdateFileContentWorkspaceUseCase(
                 networkFacade: self.networkFacade,
                 user: self.user,
+                activityManager: self.activityManager,
                 item: self.item,
                 fileUuid: fileByName.uuid,
                 url: self.fileContent,
                 encryptedFileDestination: self.encryptedFileDestination,
                 completionHandler: self.completionHandler,
-                progress: progress, workspaceCredentials: workspaceCredentials
+                progress: progress,
+                workspaceCredentials: workspaceCredentials,
+                relativePath: self.relativePath
             ).run()
             
         }

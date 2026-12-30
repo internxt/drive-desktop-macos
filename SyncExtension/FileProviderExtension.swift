@@ -727,6 +727,7 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
                 return UpdateFileContentWorkspaceUseCase(
                     networkFacade: NetworkFacade(mnemonic: workspaceMnemonic, networkAPI: APIFactory.NetworkWorkspace, reduceBandwidth: config.getReduceBandwidth()),
                     user: self.user,
+                    activityManager: self.activityManager,
                     item: item,
                     fileUuid: item.itemIdentifier.rawValue,
                     url: newContents,
@@ -738,6 +739,7 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             return UpdateFileContentUseCase(
                 networkFacade: self.networkFacade,
                 user: self.user,
+                activityManager: self.activityManager,
                 item: item,
                 fileUuid: item.itemIdentifier.rawValue,
                 url: newContents,
