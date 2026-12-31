@@ -9,9 +9,74 @@ import Foundation
 import UserNotifications
 import AppKit
 
+final class FailedUploadNotificationLimiter {
+    static let cooldown: TimeInterval = 24 * 60 * 60
+    static let lastSentKey = "NotificationsManager.lastFailedUploadNotificationDate"
+
+    private let userDefaults: UserDefaults
+    private let isAuthorized: () async -> Bool
+    private let enqueue: (Int) -> Void
+
+    init(
+        userDefaults: UserDefaults = .standard,
+        isAuthorized: @escaping () async -> Bool,
+        enqueue: @escaping (Int) -> Void
+    ) {
+        self.userDefaults = userDefaults
+        self.isAuthorized = isAuthorized
+        self.enqueue = enqueue
+    }
+
+    @MainActor
+    @discardableResult
+    func notifyIfAllowed(count: Int, now: Date = Date()) async -> Bool {
+        let initialLastSent = userDefaults.object(forKey: Self.lastSentKey) as? Date
+        guard Self.shouldSend(count: count, lastSentAt: initialLastSent, now: now) else {
+            return false
+        }
+
+        guard await isAuthorized() else {
+            return false
+        }
+
+      
+        let latestLastSent = userDefaults.object(forKey: Self.lastSentKey) as? Date
+        guard Self.shouldSend(count: count, lastSentAt: latestLastSent, now: now) else {
+            return false
+        }
+
+        userDefaults.set(now, forKey: Self.lastSentKey)
+        enqueue(count)
+        return true
+    }
+
+    static func shouldSend(
+        count: Int,
+        lastSentAt: Date?,
+        now: Date,
+        cooldown: TimeInterval = FailedUploadNotificationLimiter.cooldown
+    ) -> Bool {
+        guard count > 0 else { return false }
+        guard let lastSentAt else { return true }
+        return now.timeIntervalSince(lastSentAt) >= cooldown
+    }
+}
+
 class NotificationsManager: NSObject, ObservableObject {
     
     static let shared = NotificationsManager()
+    static let openIssuesAction = "open-issues"
+    var onOpenIssues: (() -> Void)?
+
+    private lazy var failedUploadLimiter = FailedUploadNotificationLimiter(
+        isAuthorized: {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            return settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+        },
+        enqueue: { [weak self] count in
+            self?.sendFailedUploadsNotification(count: count)
+        }
+    )
     
     private override init() {
         super.init()
@@ -88,6 +153,31 @@ class NotificationsManager: NSObject, ObservableObject {
     }
     
 
+    @MainActor
+    @discardableResult
+    func notifyFailedUploadsIfAllowed(count: Int) async -> Bool {
+        await failedUploadLimiter.notifyIfAllowed(count: count)
+    }
+
+    private func sendFailedUploadsNotification(count: Int) {
+        let title = NSLocalizedString("NOTIFICATION_UPLOAD_FAILED_TITLE", comment: "")
+        let body: String
+        if count == 1 {
+            body = NSLocalizedString("NOTIFICATION_UPLOAD_FAILED_BODY_ONE", comment: "")
+        } else {
+            body = String(
+                format: NSLocalizedString("NOTIFICATION_UPLOAD_FAILED_BODY_MANY", comment: ""),
+                count
+            )
+        }
+        sendNotificationWithActions(
+            title: title,
+            body: body,
+            delay: 1,
+            userInfo: ["action": Self.openIssuesAction]
+        )
+    }
+
     private func sendNotificationWithActions(
         title: String,
         subtitle: String = "",
@@ -143,7 +233,14 @@ extension NotificationsManager: UNUserNotificationCenterDelegate {
         
         switch response.actionIdentifier {
         case "OPEN_ACTION", UNNotificationDefaultActionIdentifier:
-            
+            if userInfo["action"] as? String == Self.openIssuesAction {
+                DispatchQueue.main.async { [weak self] in
+                    NSApp.activate(ignoringOtherApps: true)
+                    self?.onOpenIssues?()
+                }
+                break
+            }
+
             if let urlString = userInfo["url"] as? String {
                 appLogger.info("🔗 URL: \(urlString)")
                 if let url = URL(string: urlString) {

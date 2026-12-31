@@ -8,24 +8,56 @@
 import AppKit
 import Combine
 
+struct MenuBarStatus: Equatable {
+    let vpnDropped: Bool
+    let failedUploadCount: Int
+
+    var showsAlert: Bool {
+        vpnDropped || failedUploadCount > 0
+    }
+
+    var localizedDescription: String? {
+        var parts: [String] = []
+        if vpnDropped {
+            parts.append(NSLocalizedString("MENU_BAR_VPN_DISCONNECTED", comment: ""))
+        }
+        if failedUploadCount > 0 {
+            let uploadMessage: String
+            if failedUploadCount == 1 {
+                uploadMessage = NSLocalizedString("MENU_BAR_FILES_NOT_UPLOADED_ONE", comment: "")
+            } else {
+                uploadMessage = String(
+                    format: NSLocalizedString("MENU_BAR_FILES_NOT_UPLOADED_MANY", comment: ""),
+                    failedUploadCount
+                )
+            }
+            parts.append(uploadMessage)
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
 @MainActor
 final class VPNMenuBarIndicator {
-    private static let droppedIcon = warningIcon()
+    private static let alertIcon = warningIcon()
 
     private let button: NSStatusBarButton
     private var subscription: AnyCancellable?
 
-    init(button: NSStatusBarButton, vpnService: VPNService) {
+    init(button: NSStatusBarButton, vpnService: VPNService, issuesManager: IssuesManager) {
         self.button = button
-        subscription = vpnService.$dropWarning
-            .sink { [weak self] dropWarning in
-                self?.show(dropped: dropWarning == .unseen)
-            }
+        subscription = Publishers.CombineLatest(
+            vpnService.$dropWarning.map { $0 == .unseen }.removeDuplicates(),
+            issuesManager.$failedUploadCount.removeDuplicates()
+        )
+        .sink { [weak self] vpnDropped, failedUploadCount in
+            self?.show(MenuBarStatus(vpnDropped: vpnDropped, failedUploadCount: failedUploadCount))
+        }
     }
 
-    private func show(dropped: Bool) {
-        let description = dropped ? NSLocalizedString("MENU_BAR_VPN_DISCONNECTED", comment: "") : nil
-        button.image = dropped ? Self.droppedIcon : NSImage(named: "Icon")
+    private func show(_ status: MenuBarStatus) {
+        let description = status.localizedDescription
+        button.image = status.showsAlert ? Self.alertIcon : NSImage(named: "Icon")
         button.toolTip = description
         button.setAccessibilityLabel(description.map { "Internxt Drive, \($0)" } ?? "Internxt Drive")
     }

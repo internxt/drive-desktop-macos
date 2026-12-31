@@ -379,6 +379,7 @@
 		E1880BA02AA63215001FC171 /* StartOnLaunchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1880B9F2AA63215001FC171 /* StartOnLaunchView.swift */; };
 		E1880BA22AA63CF2001FC171 /* AccountTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1880BA12AA63CF2001FC171 /* AccountTabView.swift */; };
 		E1880BA42AA6973C001FC171 /* GlobalUIManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1880BA32AA6973C001FC171 /* GlobalUIManager.swift */; };
+		AA1C00013050000100000002 /* NetworkConnectivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1C00013050000100000001 /* NetworkConnectivityMonitor.swift */; };
 		E190AC4B2AB0BDEC00F7B69C /* FileProviderItemActionsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E190AC4A2AB0BDEC00F7B69C /* FileProviderItemActionsManager.swift */; };
 		E191368C2AA0FB4C00CAF0FA /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E19136912AA0FB4C00CAF0FA /* Localizable.strings */; };
 		E191368F2AA0FB4C00CAF0FA /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E19136912AA0FB4C00CAF0FA /* Localizable.strings */; };
@@ -873,6 +874,7 @@
 		E1880B9F2AA63215001FC171 /* StartOnLaunchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartOnLaunchView.swift; sourceTree = "<group>"; };
 		E1880BA12AA63CF2001FC171 /* AccountTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTabView.swift; sourceTree = "<group>"; };
 		E1880BA32AA6973C001FC171 /* GlobalUIManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalUIManager.swift; sourceTree = "<group>"; };
+		AA1C00013050000100000001 /* NetworkConnectivityMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkConnectivityMonitor.swift; sourceTree = "<group>"; };
 		E190AC4A2AB0BDEC00F7B69C /* FileProviderItemActionsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderItemActionsManager.swift; sourceTree = "<group>"; };
 		E19136902AA0FB4C00CAF0FA /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		E19136932AA101DE00CAF0FA /* WidgetIconButtonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetIconButtonView.swift; sourceTree = "<group>"; };
@@ -1759,6 +1761,7 @@
 				E16310562A8E66F70072989E /* URLDictionary.swift */,
 				E18300A12AA161ED00AD023C /* FileProviderDomainManager.swift */,
 				E1880BA32AA6973C001FC171 /* GlobalUIManager.swift */,
+				AA1C00013050000100000001 /* NetworkConnectivityMonitor.swift */,
 				E1ADD0432AA7367800D95694 /* UsageManager.swift */,
 				E1A0AC552AB48B7F005E71D6 /* WindowsManager.swift */,
 				317EE5C82BABC221008CDBD1 /* SettingsTabManager.swift */,
@@ -2513,6 +2516,7 @@
 				E1F616072A8D7DF8008C9E62 /* SignInWithBrowserView.swift in Sources */,
 				E1ADD0422AA7272100D95694 /* AccountUsageView.swift in Sources */,
 				E1880BA42AA6973C001FC171 /* GlobalUIManager.swift in Sources */,
+				AA1C00013050000100000002 /* NetworkConnectivityMonitor.swift in Sources */,
 				E140C3332AC379AA00A88B9F /* DriveFileService.swift in Sources */,
 				E140C32A2AC376AE00A88B9F /* Drive.swift in Sources */,
 				E16ECC142A9508B10093D3ED /* ErrorUtils.swift in Sources */,
