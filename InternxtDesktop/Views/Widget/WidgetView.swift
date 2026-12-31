@@ -18,6 +18,7 @@ struct WidgetView: View {
     @EnvironmentObject var domainManager: FileProviderDomainManager
     @EnvironmentObject var antivirusManager: AntivirusManager
     @EnvironmentObject var issuesManager: IssuesManager
+    @EnvironmentObject var networkMonitor: NetworkConnectivityMonitor
     @ObservedObject private var updateEnforcementManager = UpdateEnforcementManager.shared
     
     @State private var showBackupBanner = false
@@ -34,6 +35,20 @@ struct WidgetView: View {
         return !self.shouldDisplayActivityEntries() && self.showBackupBanner
     }
     
+    private var isSyncingAnything: Bool {
+        activityManager.isSyncing ||
+        backupsService.backupUploadStatus == .InProgress ||
+        backupsService.backupDownloadStatus == .InProgress
+    }
+
+    private var footerState: WidgetSyncFooterState {
+        WidgetSyncFooterState.resolve(
+            isOnline: networkMonitor.isOnline,
+            isSyncing: isSyncingAnything,
+            hasFailedUploads: issuesManager.failedUploadCount > 0
+        )
+    }
+
     func shouldDisplayActivityEntries() -> Bool {
         if backupsService.backupDownloadStatus == .InProgress {
             return true
@@ -103,19 +118,17 @@ struct WidgetView: View {
                                .scaledToFit()
                                .frame(maxWidth: 128)
                             VStack {
-                                AppText("FILES_UP_TO_DATE")
+                                AppText("WIDGET_EMPTY_STATE")
                                     .font(.BaseMedium)
-                                    .foregroundColor(.Gray100)
-                                AppText("FILES_UP_TO_DATE_HINT")
-                                    .font(.SMRegular)
                                     .foregroundColor(.Gray60)
+                                    .multilineTextAlignment(.center)
                             }
                             .padding(.top, 22)
                         } else {
                             WidgetContentView(activityEntries: $activityManager.activityEntries).environmentObject(backupsService)
                         }
                     }.frame(maxWidth: .infinity,maxHeight: .infinity)
-                    WidgetFooterView(isSyncing: $activityManager.isSyncing)
+                    WidgetFooterView(state: footerState)
                 } else {
                     Spacer()
                     AppText("Loading user...").foregroundColor(.Highlight)
@@ -143,5 +156,7 @@ struct WidgetView_Previews: PreviewProvider {
             .environmentObject(UsageManager())
             .environmentObject(ActivityManager())
             .environmentObject(BackupsService())
+            .environmentObject(IssuesManager())
+            .environmentObject(NetworkConnectivityMonitor())
     }
 }

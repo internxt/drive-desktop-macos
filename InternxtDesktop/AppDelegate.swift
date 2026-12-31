@@ -50,6 +50,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     @MainActor let vpnService = VPNService()
     let notificationsManager = NotificationsManager.shared
     let issuesManager = IssuesManager()
+    let networkMonitor = NetworkConnectivityMonitor()
     var popover: NSPopover?
     var statusBarItem: NSStatusItem?
     
@@ -164,7 +165,18 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
             onWindowClose: receiveOnWindowClose
         )
         self.windowsManager.loadInitialWindows()
+        self.notificationsManager.onOpenIssues = { [weak self] in
+            self?.openIssuesWindow()
+        }
+        self.issuesManager.onNewFailedUploads = { [weak self] _ in
+            guard let self, self.authManager.isLoggedIn else { return }
+            let totalFailedUploads = self.issuesManager.failedUploadCount
+            Task { @MainActor in
+                await self.notificationsManager.notifyFailedUploadsIfAllowed(count: totalFailedUploads)
+            }
+        }
         self.issuesManager.startObserving()
+        self.networkMonitor.start()
         self.vpnService.start()
 
         if UpdateEnforcementManager.shared.isBlocked {
@@ -689,6 +701,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
     }
     
     func applicationWillTerminate(_ notification: Notification) {
+        networkMonitor.stop()
         vpnService.shutdown()
         UpdateEnforcementManager.shared.stopPeriodicCompatibilityCheck()
         destroyWidget()
@@ -720,7 +733,11 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
             button.action = #selector(togglePopover)
             Task { @MainActor in
                 guard self.statusBarItem?.button === button else { return }
-                self.vpnMenuBarIndicator = VPNMenuBarIndicator(button: button, vpnService: self.vpnService)
+                self.vpnMenuBarIndicator = VPNMenuBarIndicator(
+                    button: button,
+                    vpnService: self.vpnService,
+                    issuesManager: self.issuesManager
+                )
             }
         }
         
@@ -742,6 +759,7 @@ class AppDelegate: NSObject, NSApplicationDelegate , PKPushRegistryDelegate {
                 .environmentObject(self.antivirusManager)
                 .environmentObject(self.issuesManager)
                 .environmentObject(self.vpnService)
+                .environmentObject(self.networkMonitor)
         )
     }
     

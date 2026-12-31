@@ -709,6 +709,65 @@ final class InternxtDesktopTests: XCTestCase {
         XCTAssertEqual(reappeared.failedUploadKeys.count, 1)
         XCTAssertEqual(reappeared.newlyAddedFailedUploadCount, 1)
     }
+
+    // MARK: - Widget Footer, Menu Bar Status & Notifications Tests
+
+    @MainActor
+    func test_notificationsManager_failedUploadNotification_enforces24HourCooldown() async {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        var sentCounts: [Int] = []
+        let limiter = FailedUploadNotificationLimiter(
+            userDefaults: testDefaults,
+            isAuthorized: { true },
+            enqueue: { sentCounts.append($0) }
+        )
+
+        let zeroSent = await limiter.notifyIfAllowed(count: 0, now: t0)
+        XCTAssertFalse(zeroSent)
+
+        let firstSent = await limiter.notifyIfAllowed(count: 2, now: t0)
+        XCTAssertTrue(firstSent)
+        XCTAssertEqual(sentCounts, [2])
+
+        let withinCooldown = await limiter.notifyIfAllowed(
+            count: 3,
+            now: t0.addingTimeInterval((24 * 60 * 60) - 1)
+        )
+        XCTAssertFalse(withinCooldown)
+        XCTAssertEqual(sentCounts, [2])
+
+        let afterCooldown = await limiter.notifyIfAllowed(
+            count: 1,
+            now: t0.addingTimeInterval(24 * 60 * 60)
+        )
+        XCTAssertTrue(afterCooldown)
+        XCTAssertEqual(sentCounts, [2, 1])
+    }
+
+    func test_widgetSyncFooterState_priorityOrder() {
+        XCTAssertEqual(WidgetSyncFooterState.resolve(isOnline: false, isSyncing: true, hasFailedUploads: true), .offline)
+        XCTAssertEqual(WidgetSyncFooterState.resolve(isOnline: true, isSyncing: true, hasFailedUploads: true), .syncing)
+        XCTAssertEqual(WidgetSyncFooterState.resolve(isOnline: true, isSyncing: false, hasFailedUploads: true), .failed)
+        XCTAssertEqual(WidgetSyncFooterState.resolve(isOnline: true, isSyncing: false, hasFailedUploads: false), .hidden)
+    }
+
+    func test_menuBarStatus_alertAndDescription() {
+        let normal = MenuBarStatus(vpnDropped: false, failedUploadCount: 0)
+        XCTAssertFalse(normal.showsAlert)
+        XCTAssertNil(normal.localizedDescription)
+
+        let uploadsOnly = MenuBarStatus(vpnDropped: false, failedUploadCount: 3)
+        XCTAssertTrue(uploadsOnly.showsAlert)
+        XCTAssertNotNil(uploadsOnly.localizedDescription)
+
+        let vpnOnly = MenuBarStatus(vpnDropped: true, failedUploadCount: 0)
+        XCTAssertTrue(vpnOnly.showsAlert)
+        XCTAssertNotNil(vpnOnly.localizedDescription)
+
+        let both = MenuBarStatus(vpnDropped: true, failedUploadCount: 2)
+        XCTAssertTrue(both.showsAlert)
+        XCTAssertTrue(both.localizedDescription?.contains(" · ") == true)
+    }
 }
 
 private actor AsyncCallCounter {

@@ -13,8 +13,7 @@
 "AUTH_CREATE_ACCOUNT" = "Crear cuenta";
 
 // Widget activity
-"FILES_UP_TO_DATE" = "Tus archivos están actualizados";
-"FILES_UP_TO_DATE_HINT" = "La actividad de sincronización se mostrará aquí";
+"WIDGET_EMPTY_STATE" = "Las actualizaciones de sincronización aparecerán aquí";
 
 // Widget settings menu
 "WIDGET_SETTINGS_PREFERENCES_OPTION" = "Preferencias";
@@ -71,8 +70,9 @@
 
 
 // Widget sync status
-"SYNC_STATUS_UP_TO_DATE" = "Todo está actualizado";
-"SYNC_STATUS_SYNCING" = "Sincronizando...";
+"SYNC_STATUS_SYNCING" = "Sincronizando";
+"SYNC_STATUS_OFFLINE" = "Sin conexión";
+"SYNC_STATUS_FAILED" = "Error de sincronización";
 
 // Widget sync entry
 "SYNC_ENTRY_KIND_TRASHED" = "Movido a la papelera";
@@ -403,6 +403,11 @@
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Actualización requerida";
 "WIDGET_UPDATE_REQUIRED_BODY" = "La sincronización está pausada. Actualiza Internxt para reanudar las operaciones normales.";
 "MENU_BAR_VPN_DISCONNECTED" = "VPN de Internxt desconectada";
+"MENU_BAR_FILES_NOT_UPLOADED_ONE" = "1 archivo no se pudo subir";
+"MENU_BAR_FILES_NOT_UPLOADED_MANY" = "%d archivos no se pudieron subir";
+"NOTIFICATION_UPLOAD_FAILED_TITLE" = "No se pudieron subir archivos";
+"NOTIFICATION_UPLOAD_FAILED_BODY_ONE" = "1 archivo no se pudo subir. Haz clic para ver Errores.";
+"NOTIFICATION_UPLOAD_FAILED_BODY_MANY" = "%d archivos no se pudieron subir. Haz clic para ver Errores.";
 "WIDGET_DEPRECATED_TITLE" = "Actualización recomendada";
 "WIDGET_DEPRECATED_BODY_%@" = "Esta versión de Internxt Drive dejará de funcionar el %@. Actualiza para evitar interrupciones.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "Esta versión de Internxt Drive quedará obsoleta pronto. Actualiza para evitar interrupciones.";

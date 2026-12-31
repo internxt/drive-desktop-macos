@@ -13,8 +13,7 @@
 "AUTH_CREATE_ACCOUNT" = "Créer un compte" ;
 
 // Widget activity
-"FILES_UP_TO_DATE" = "Vos fichiers sont à jour" ;
-"FILES_UP_TO_DATE_HINT" = "L'activité de synchronisation s'affichera ici" ;
+"WIDGET_EMPTY_STATE" = "Les mises à jour de synchronisation apparaîtront ici";
 
 // Widget settings menu
 "WIDGET_SETTINGS_PREFERENCES_OPTION" = "Préférences";
@@ -71,8 +70,9 @@
 
 
 // Widget sync status
-"SYNC_STATUS_UP_TO_DATE" = "Tout est à jour";
-"SYNC_STATUS_SYNCING" = "Synchronisation en cours...";
+"SYNC_STATUS_SYNCING" = "Synchronisation";
+"SYNC_STATUS_OFFLINE" = "Hors ligne";
+"SYNC_STATUS_FAILED" = "Échec de la synchronisation";
 
 // Widget sync entry
 "SYNC_ENTRY_KIND_TRASHED" = "Déplacé vers la corbeille";
@@ -400,6 +400,11 @@
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Mise à jour requise";
 "WIDGET_UPDATE_REQUIRED_BODY" = "La synchronisation est suspendue. Veuillez mettre à jour Internxt pour reprendre les opérations normales.";
 "MENU_BAR_VPN_DISCONNECTED" = "VPN Internxt déconnecté";
+"MENU_BAR_FILES_NOT_UPLOADED_ONE" = "1 fichier n'a pas pu être téléversé";
+"MENU_BAR_FILES_NOT_UPLOADED_MANY" = "%d fichiers n'ont pas pu être téléversés";
+"NOTIFICATION_UPLOAD_FAILED_TITLE" = "Impossible de téléverser des fichiers";
+"NOTIFICATION_UPLOAD_FAILED_BODY_ONE" = "1 fichier n'a pas pu être téléversé. Cliquez pour voir les problèmes.";
+"NOTIFICATION_UPLOAD_FAILED_BODY_MANY" = "%d fichiers n'ont pas pu être téléversés. Cliquez pour voir les problèmes.";
 "WIDGET_DEPRECATED_TITLE" = "Mise à jour recommandée";
 "WIDGET_DEPRECATED_BODY_%@" = "Cette version d'Internxt Drive cessera de fonctionner le %@. Veuillez la mettre à jour pour éviter toute interruption.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "Cette version d'Internxt Drive est obsolète. Veuillez la mettre à jour pour éviter toute interruption.";

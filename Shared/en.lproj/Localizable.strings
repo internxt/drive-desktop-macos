@@ -13,8 +13,7 @@
 "AUTH_CREATE_ACCOUNT" = "Create account";
 
 // Widget activity
-"FILES_UP_TO_DATE" = "Your files are up to date";
-"FILES_UP_TO_DATE_HINT" = "Sync activity will show up here";
+"WIDGET_EMPTY_STATE" = "Any sync updates will appear here";
 
 // Widget settings menu
 "WIDGET_SETTINGS_PREFERENCES_OPTION" = "Preferences";
@@ -71,8 +70,9 @@
 
 
 // Widget sync status
-"SYNC_STATUS_UP_TO_DATE" = "Everything is up to date";
-"SYNC_STATUS_SYNCING" = "Syncing...";
+"SYNC_STATUS_SYNCING" = "Syncing";
+"SYNC_STATUS_OFFLINE" = "Offline";
+"SYNC_STATUS_FAILED" = "Sync failed";
 
 // Widget sync entry
 "SYNC_ENTRY_KIND_TRASHED" = "Moved to trash";
@@ -402,6 +402,11 @@
 "WIDGET_UPDATE_REQUIRED_TITLE" = "Update Required";
 "WIDGET_UPDATE_REQUIRED_BODY" = "Synchronization is paused. Please update Internxt to resume normal operations.";
 "MENU_BAR_VPN_DISCONNECTED" = "Internxt VPN disconnected";
+"MENU_BAR_FILES_NOT_UPLOADED_ONE" = "1 file couldn't be uploaded";
+"MENU_BAR_FILES_NOT_UPLOADED_MANY" = "%d files couldn't be uploaded";
+"NOTIFICATION_UPLOAD_FAILED_TITLE" = "Files couldn't be uploaded";
+"NOTIFICATION_UPLOAD_FAILED_BODY_ONE" = "1 file couldn't be uploaded. Click to view Issues.";
+"NOTIFICATION_UPLOAD_FAILED_BODY_MANY" = "%d files couldn't be uploaded. Click to view Issues.";
 "WIDGET_DEPRECATED_TITLE" = "Update Recommended";
 "WIDGET_DEPRECATED_BODY_%@" = "This version of Internxt Drive will stop working on %@. Please update to avoid interruptions.";
 "WIDGET_DEPRECATED_BODY_NO_DATE" = "This version of Internxt Drive is deprecated. Please update to avoid interruptions.";
