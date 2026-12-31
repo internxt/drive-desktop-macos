@@ -10,10 +10,18 @@ import Combine
 import RealmSwift
 
 
+struct IssuesEvaluation {
+    let issues: [Issue]
+    let failedUploadKeys: Set<String>
+    let newlyAddedFailedUploadCount: Int
+}
+
 class IssuesManager: ObservableObject {
 
     @Published private(set) var allIssues: [Issue] = []
+    @Published private(set) var failedUploadCount: Int = 0
 
+    var onNewFailedUploads: ((Int) -> Void)?
 
     var totalIssueCount: Int {
         allIssues.count
@@ -26,8 +34,9 @@ class IssuesManager: ObservableObject {
     private let activityLimit = 200
 
 
-    private var dismissedKeys: Set<String> = []
-    private var dismissedIssueIDs: Set<UUID> = []
+    private var dismissedAtByKey: [String: Date] = [:]
+    private var knownFailedUploadKeys: Set<String> = []
+    private var hasLoadedInitialIssues = false
 
    
 
@@ -59,11 +68,25 @@ class IssuesManager: ObservableObject {
 
 
     func clearAll() {
-        dismissedIssueIDs = Set(allIssues.map { $0.id })
-        dismissedKeys = Set(allIssues.map { "\($0.category.rawValue)_\($0.filename)_\($0.operation.rawValue)" })
-        DispatchQueue.main.async {
+        let applyUpdate = { [weak self] in
+            guard let self else { return }
+            for issue in self.allIssues {
+                let key = issue.deduplicationKey
+                if let existing = self.dismissedAtByKey[key] {
+                    self.dismissedAtByKey[key] = max(existing, issue.date)
+                } else {
+                    self.dismissedAtByKey[key] = issue.date
+                }
+            }
+            self.knownFailedUploadKeys = []
             self.allIssues = []
-            self.logger.info("IssuesManager: all issues cleared by user (\(self.dismissedKeys.count) unique item(s) dismissed)")
+            self.failedUploadCount = 0
+            self.logger.info("IssuesManager: all issues cleared by user (\(self.dismissedAtByKey.count) unique item(s) dismissed)")
+        }
+        if Thread.isMainThread {
+            applyUpdate()
+        } else {
+            DispatchQueue.main.async(execute: applyUpdate)
         }
     }
 
@@ -72,7 +95,98 @@ class IssuesManager: ObservableObject {
         allIssues.filter { $0.category == category }
     }
 
+    static func matchesResolution(failed: ActivityEntry, finished: ActivityEntry) -> Bool {
+        guard finished.status == .finished,
+              finished.kind == failed.kind,
+              finished.createdAt >= failed.createdAt else {
+            return false
+        }
 
+        if failed.kind == .backupUpload {
+            return true
+        }
+
+        guard finished.filename == failed.filename else {
+            return false
+        }
+
+        if let path = failed.relativePath, !path.isEmpty {
+            return finished.relativePath == path
+        }
+        return true
+    }
+
+    static func evaluate(
+        failedEntries: [ActivityEntry],
+        dismissedAtByKey: [String: Date],
+        knownFailedUploadKeys: Set<String>,
+        hasLoadedInitialIssues: Bool,
+        limit: Int = 200,
+        isResolved: (ActivityEntry) -> Bool
+    ) -> IssuesEvaluation {
+        var built: [Issue] = []
+        var seenKeys = Set<String>()
+
+        for entry in failedEntries {
+            guard let issue = Issue.fromActivityEntry(entry) else { continue }
+
+            let deduplicationKey = issue.deduplicationKey
+
+            // Since entries are sorted newest first, skip older retry attempts of the same file
+            guard !seenKeys.contains(deduplicationKey) else { continue }
+
+            if let dismissedAt = dismissedAtByKey[deduplicationKey], entry.createdAt <= dismissedAt {
+                continue
+            }
+
+            if isResolved(entry) {
+                continue
+            }
+
+            seenKeys.insert(deduplicationKey)
+            built.append(issue)
+            if built.count >= limit {
+                break
+            }
+        }
+
+        let failedUploadKeys = Set(built.filter { $0.operation == .upload }.map(\.deduplicationKey))
+        let newlyAddedCount = hasLoadedInitialIssues
+            ? failedUploadKeys.subtracting(knownFailedUploadKeys).count
+            : 0
+
+        return IssuesEvaluation(
+            issues: built,
+            failedUploadKeys: failedUploadKeys,
+            newlyAddedFailedUploadCount: newlyAddedCount
+        )
+    }
+
+    private func isResolved(_ entry: ActivityEntry, in realm: Realm) -> Bool {
+        let candidates: Results<ActivityEntry>
+        if entry.kind == .backupUpload {
+            candidates = realm
+                .objects(ActivityEntry.self)
+                .filter(
+                    "kind == %@ AND status == %@ AND createdAt >= %@",
+                    ActivityEntryOperationKind.backupUpload.rawValue,
+                    ActivityEntryStatus.finished.rawValue,
+                    entry.createdAt
+                )
+        } else {
+            candidates = realm
+                .objects(ActivityEntry.self)
+                .filter(
+                    "kind == %@ AND filename == %@ AND status == %@ AND createdAt >= %@",
+                    entry.kind.rawValue,
+                    entry.filename,
+                    ActivityEntryStatus.finished.rawValue,
+                    entry.createdAt
+                )
+        }
+
+        return candidates.contains { Self.matchesResolution(failed: entry, finished: $0) }
+    }
 
     private func rebuildIssues(realm: Realm) {
         let entries = realm
@@ -80,39 +194,33 @@ class IssuesManager: ObservableObject {
             .filter("status == %@", ActivityEntryStatus.failed.rawValue)
             .sorted(byKeyPath: "createdAt", ascending: false)
 
-        var built: [Issue] = []
-        var seenKeys = Set<String>()
+        let evaluation = Self.evaluate(
+            failedEntries: Array(entries),
+            dismissedAtByKey: dismissedAtByKey,
+            knownFailedUploadKeys: knownFailedUploadKeys,
+            hasLoadedInitialIssues: hasLoadedInitialIssues,
+            limit: activityLimit,
+            isResolved: { self.isResolved($0, in: realm) }
+        )
 
-        for entry in entries.prefix(activityLimit) {
-            guard let issue = Issue.fromActivityEntry(entry) else { continue }
+        hasLoadedInitialIssues = true
+        knownFailedUploadKeys = evaluation.failedUploadKeys
+        let newFailedUploadCount = evaluation.failedUploadKeys.count
 
-         
-            let deduplicationKey = "\(issue.category.rawValue)_\(issue.filename)_\(issue.operation.rawValue)"
-
-            // Since entries are sorted newest first, skip older retry attempts of the same file
-            guard !seenKeys.contains(deduplicationKey) else { continue }
-
-            // Check if there is a more recent successful entry for this file (auto-resolution on retry success)
-            let hasMoreRecentSuccess = realm
-                .objects(ActivityEntry.self)
-                .filter("filename == %@ AND status == %@ AND createdAt >= %@", entry.filename, ActivityEntryStatus.finished.rawValue, entry.createdAt)
-                .first != nil
-
-            if hasMoreRecentSuccess {
-                continue
+        let applyUpdate = { [weak self] in
+            guard let self else { return }
+            self.allIssues = evaluation.issues
+            self.failedUploadCount = newFailedUploadCount
+            self.logger.info("IssuesManager rebuilt: \(evaluation.issues.count) unique issue(s), \(newFailedUploadCount) failed upload(s)")
+            if evaluation.newlyAddedFailedUploadCount > 0 {
+                self.onNewFailedUploads?(evaluation.newlyAddedFailedUploadCount)
             }
-
-            if dismissedKeys.contains(deduplicationKey) || dismissedIssueIDs.contains(issue.id) {
-                continue
-            }
-
-            seenKeys.insert(deduplicationKey)
-            built.append(issue)
         }
 
-        DispatchQueue.main.async {
-            self.allIssues = built
-            self.logger.info("IssuesManager rebuilt: \(built.count) unique issue(s)")
+        if Thread.isMainThread {
+            applyUpdate()
+        } else {
+            DispatchQueue.main.async(execute: applyUpdate)
         }
     }
 
