@@ -601,6 +601,114 @@ final class InternxtDesktopTests: XCTestCase {
         XCTAssertFalse(didRefresh)
         XCTAssertEqual(config.getAuthToken(), freshToken)
     }
+
+    // MARK: - Activity Expiry & Issues Tests
+
+    private func makeActivityEntry(
+        filename: String,
+        kind: ActivityEntryOperationKind,
+        status: ActivityEntryStatus,
+        createdAt: Date,
+        relativePath: String? = nil,
+        errorMessage: String? = nil
+    ) -> ActivityEntry {
+        let entry = ActivityEntry(
+            filename: filename,
+            kind: kind,
+            status: status,
+            errorMessage: errorMessage,
+            relativePath: relativePath
+        )
+        entry.createdAt = createdAt
+        return entry
+    }
+
+    func test_activityManager_filterVisibleEntries_hidesExpiredFailedAndBackupSuccessMarkers() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let recentFailed = makeActivityEntry(filename: "recent-fail.txt", kind: .upload, status: .failed, createdAt: now.addingTimeInterval(-5))
+        let expiredFailed = makeActivityEntry(filename: "expired-fail.txt", kind: .upload, status: .failed, createdAt: now.addingTimeInterval(-16))
+        let finishedUpload = makeActivityEntry(filename: "old-ok.txt", kind: .upload, status: .finished, createdAt: now.addingTimeInterval(-60))
+        let trashed = makeActivityEntry(filename: "old-trash.txt", kind: .trash, status: .finished, createdAt: now.addingTimeInterval(-120))
+        let backupSuccessMarker = makeActivityEntry(filename: "My Mac", kind: .backupUpload, status: .finished, createdAt: now.addingTimeInterval(-2))
+
+        let result = ActivityManager.filterVisibleEntries(
+            [backupSuccessMarker, recentFailed, expiredFailed, finishedUpload, trashed],
+            now: now,
+            limit: 3
+        )
+
+        XCTAssertEqual(result.entries.map(\.filename), ["recent-fail.txt", "old-ok.txt", "old-trash.txt"])
+        XCTAssertEqual(result.nextExpiration, recentFailed.createdAt.addingTimeInterval(15))
+    }
+
+    func test_issue_fromActivityEntry_generatesStableDeterministicUUID() {
+        let entry = makeActivityEntry(filename: "photo.jpg", kind: .upload, status: .failed, createdAt: Date(), errorMessage: "timeout")
+        let first = Issue.fromActivityEntry(entry)
+        let second = Issue.fromActivityEntry(entry)
+        XCTAssertNotNil(first)
+        XCTAssertEqual(first?.id, second?.id)
+    }
+
+    func test_issuesManager_tracksFailedUploads_signalsNewOnlyAfterInitial_andAutoResolvesStrictly() throws {
+        let base = Date(timeIntervalSince1970: 1_800_000_000)
+        let driveUploadFail = makeActivityEntry(filename: "doc.txt", kind: .upload, status: .failed, createdAt: base, relativePath: "InternxtDrive/a/doc.txt", errorMessage: "network error")
+        let downloadFail = makeActivityEntry(filename: "doc.txt", kind: .download, status: .failed, createdAt: base, errorMessage: "network error")
+        let backupUploadFail = makeActivityEntry(filename: "backup-file.pdf", kind: .backupUpload, status: .failed, createdAt: base.addingTimeInterval(15), errorMessage: "storageFull")
+
+        func evaluate(_ entries: [ActivityEntry], known: Set<String>, loaded: Bool) -> IssuesEvaluation {
+            let failed = entries.filter { $0.status == .failed }.sorted { $0.createdAt > $1.createdAt }
+            let finished = entries.filter { $0.status == .finished }
+            return IssuesManager.evaluate(
+                failedEntries: failed,
+                dismissedAtByKey: [:],
+                knownFailedUploadKeys: known,
+                hasLoadedInitialIssues: loaded,
+                isResolved: { entry in finished.contains { IssuesManager.matchesResolution(failed: entry, finished: $0) } }
+            )
+        }
+
+        var entries: [ActivityEntry] = [driveUploadFail, downloadFail]
+        let initial = evaluate(entries, known: [], loaded: false)
+        XCTAssertEqual(initial.issues.count, 2)
+        XCTAssertEqual(initial.failedUploadKeys.count, 1)
+        XCTAssertEqual(initial.newlyAddedFailedUploadCount, 0)
+
+        entries.append(makeActivityEntry(filename: "doc.txt", kind: .download, status: .finished, createdAt: base.addingTimeInterval(5)))
+        let afterDownload = evaluate(entries, known: initial.failedUploadKeys, loaded: true)
+        XCTAssertEqual(afterDownload.issues.count, 1)
+        XCTAssertEqual(afterDownload.failedUploadKeys.count, 1)
+        XCTAssertEqual(afterDownload.newlyAddedFailedUploadCount, 0)
+
+        entries.append(makeActivityEntry(filename: "doc.txt", kind: .upload, status: .finished, createdAt: base.addingTimeInterval(10), relativePath: "InternxtDrive/b/doc.txt"))
+        let afterOtherFolder = evaluate(entries, known: afterDownload.failedUploadKeys, loaded: true)
+        XCTAssertEqual(afterOtherFolder.failedUploadKeys.count, 1)
+
+        entries.append(backupUploadFail)
+        let afterBackupFail = evaluate(entries, known: afterOtherFolder.failedUploadKeys, loaded: true)
+        XCTAssertEqual(afterBackupFail.failedUploadKeys.count, 2)
+        XCTAssertEqual(afterBackupFail.newlyAddedFailedUploadCount, 1)
+
+        entries.append(makeActivityEntry(filename: "My Mac", kind: .backupUpload, status: .finished, createdAt: base.addingTimeInterval(20)))
+        let afterBackupSuccess = evaluate(entries, known: afterBackupFail.failedUploadKeys, loaded: true)
+        XCTAssertEqual(afterBackupSuccess.failedUploadKeys.count, 1)
+
+        entries.append(makeActivityEntry(filename: "doc.txt", kind: .upload, status: .finished, createdAt: base.addingTimeInterval(25), relativePath: "InternxtDrive/a/doc.txt"))
+        let afterDriveRetry = evaluate(entries, known: afterBackupSuccess.failedUploadKeys, loaded: true)
+        XCTAssertEqual(afterDriveRetry.failedUploadKeys.count, 0)
+        XCTAssertEqual(afterDriveRetry.issues.count, 0)
+
+        // Dismissed failures stay hidden until a newer failure occurs for the same key
+        let dismissedKey = try XCTUnwrap(Issue.fromActivityEntry(driveUploadFail)).deduplicationKey
+        let olderRetry = makeActivityEntry(filename: "doc.txt", kind: .upload, status: .failed, createdAt: base.addingTimeInterval(30), relativePath: "InternxtDrive/a/doc.txt")
+        let dismissedAt = [dismissedKey: olderRetry.createdAt]
+        let hidden = IssuesManager.evaluate(failedEntries: [olderRetry], dismissedAtByKey: dismissedAt, knownFailedUploadKeys: [], hasLoadedInitialIssues: true, isResolved: { _ in false })
+        XCTAssertTrue(hidden.issues.isEmpty)
+
+        let newerRetry = makeActivityEntry(filename: "doc.txt", kind: .upload, status: .failed, createdAt: base.addingTimeInterval(40), relativePath: "InternxtDrive/a/doc.txt")
+        let reappeared = IssuesManager.evaluate(failedEntries: [newerRetry], dismissedAtByKey: dismissedAt, knownFailedUploadKeys: [], hasLoadedInitialIssues: true, isResolved: { _ in false })
+        XCTAssertEqual(reappeared.failedUploadKeys.count, 1)
+        XCTAssertEqual(reappeared.newlyAddedFailedUploadCount, 1)
+    }
 }
 
 private actor AsyncCallCounter {

@@ -90,6 +90,11 @@ struct Issue: Identifiable, Equatable {
         return parts.joined(separator: "\n")
     }
 
+    var deduplicationKey: String {
+        let location = (relativePath?.isEmpty == false ? relativePath : nil) ?? filename
+        return "\(category.rawValue)_\(location)_\(operation.rawValue)"
+    }
+
     static func == (lhs: Issue, rhs: Issue) -> Bool {
         lhs.id == rhs.id
     }
@@ -103,12 +108,13 @@ extension Issue {
     static func fromActivityEntry(_ entry: ActivityEntry) -> Issue? {
         guard entry.status == .failed else { return nil }
 
-        let idString = entry._id.stringValue
-        let stableID = UUID(uuidString: idString.padding(
-            toLength: 36,
-            withPad: "-",
+        let hex = entry._id.stringValue.padding(
+            toLength: 32,
+            withPad: "0",
             startingAt: 0
-        )) ?? UUID()
+        )
+        let uuidString = "\(hex.prefix(8))-\(hex.dropFirst(8).prefix(4))-\(hex.dropFirst(12).prefix(4))-\(hex.dropFirst(16).prefix(4))-\(hex.dropFirst(20).prefix(12))"
+        let stableID = UUID(uuidString: uuidString) ?? UUID()
 
         let operation: IssueOperation
         switch entry.kind {

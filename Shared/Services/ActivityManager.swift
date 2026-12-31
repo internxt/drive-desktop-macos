@@ -14,17 +14,32 @@ enum RealmError: Error {
 }
 
 class ActivityManager: ObservableObject {
+    static let failedEntryDisplayDuration: TimeInterval = 15
+
     private let activityActionsLimit = 50
+    private let realmConfiguration: Realm.Configuration?
     private var notificationToken: NotificationToken?
+    private var failedExpirationWorkItem: DispatchWorkItem?
     @Published var activityEntries: [ActivityEntry] = []
     private var realm: Realm? = nil
     @Published var isSyncing: Bool = false
+
+    init(realmConfiguration: Realm.Configuration? = nil) {
+        self.realmConfiguration = realmConfiguration
+    }
+
+    deinit {
+        failedExpirationWorkItem?.cancel()
+        notificationToken?.invalidate()
+    }
+
     private func getRealm() -> Realm? {
         do {
-            return try Realm(configuration: Realm.Configuration(
+            let configuration = realmConfiguration ?? Realm.Configuration(
                 fileURL: ConfigLoader.realmURL,
                 deleteRealmIfMigrationNeeded: true
-            ))
+            )
+            return try Realm(configuration: configuration)
             
         } catch {
             error.reportToSentry()
@@ -34,6 +49,8 @@ class ActivityManager: ObservableObject {
     }
     
     func clean() throws {
+        failedExpirationWorkItem?.cancel()
+        failedExpirationWorkItem = nil
         activityEntries = []
         guard let realm = getRealm() else { return }
         try realm.write {
@@ -86,6 +103,9 @@ class ActivityManager: ObservableObject {
             do {
                 try realm.write {
                     existing.filename = filename
+                    if status == .failed && existing.status != .failed {
+                        existing.createdAt = Date()
+                    }
                     existing.status = status
                     if let msg = errorMessage { existing.errorMessage = msg }
                     if let path = relativePath { existing.relativePath = path }
@@ -98,29 +118,78 @@ class ActivityManager: ObservableObject {
         }
     }
 
-    func updateActivityEntries() {
+    static func filterVisibleEntries<S: Sequence>(
+        _ entries: S,
+        now: Date = Date(),
+        limit: Int = 50,
+        failedDisplayDuration: TimeInterval = failedEntryDisplayDuration
+    ) -> (entries: [ActivityEntry], nextExpiration: Date?) where S.Element == ActivityEntry {
+        var visible: [ActivityEntry] = []
+        var nextExpiration: Date?
+
+        for entry in entries {
+            if entry.kind == .backupUpload && entry.status == .finished {
+                continue
+            }
+
+            if entry.status == .failed {
+                let expiresAt = entry.createdAt.addingTimeInterval(failedDisplayDuration)
+                guard now < expiresAt else {
+                    continue
+                }
+                if let current = nextExpiration {
+                    nextExpiration = min(current, expiresAt)
+                } else {
+                    nextExpiration = expiresAt
+                }
+            }
+
+            visible.append(entry)
+            if visible.count >= limit {
+                break
+            }
+        }
+
+        return (visible, nextExpiration)
+    }
+
+    func updateActivityEntries(now: Date = Date()) {
         guard let realm = getRealm() else {
             return
         }
-        let entries = realm.objects(ActivityEntry.self).sorted(byKeyPath: "createdAt", ascending: false)
+        let sortedEntries = realm.objects(ActivityEntry.self).sorted(byKeyPath: "createdAt", ascending: false)
 
         let hasInProgress = realm.objects(ActivityEntry.self)
             .filter("status == %@", ActivityEntryStatus.inProgress.rawValue)
             .first != nil
+
+        let filtered = Self.filterVisibleEntries(
+            sortedEntries,
+            now: now,
+            limit: activityActionsLimit,
+            failedDisplayDuration: Self.failedEntryDisplayDuration
+        )
         
-        var newEntries: [ActivityEntry] = []
-        for i in 0..<activityActionsLimit {
-            if i + 1 <= entries.count {
-                newEntries.append(entries[i])
-            }
-            
-        }
-        
-        DispatchQueue.main.async {
-            self.activityEntries = newEntries
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.activityEntries = filtered.entries
             self.isSyncing = hasInProgress
+            self.scheduleFailedExpirationRefresh(nextExpiration: filtered.nextExpiration)
         }
         
+    }
+
+    private func scheduleFailedExpirationRefresh(nextExpiration: Date?) {
+        failedExpirationWorkItem?.cancel()
+        failedExpirationWorkItem = nil
+
+        guard let nextExpiration else { return }
+        let delay = max(nextExpiration.timeIntervalSinceNow, 0.05)
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.updateActivityEntries()
+        }
+        failedExpirationWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
     }
 
     func observeLatestActivityEntries() -> Void {
